@@ -12,39 +12,37 @@ Reference: https://clonesite.dev/p/joseph-badiger/
 - **Quiet controls.** Small chapter links, a contact link, and no conventional header.
 - **Its weak spots.** Without WebGL it falls back to a bare column of pictures. Hidden captions disappear for screen readers. There is no calm version for people who prefer less motion.
 
-## What this site keeps, and what is its own
+## What this site takes from it
 
-Kept: the poster that is secretly an object, the single walk, spoken captions, work as physical things, the second poster at the end.
+This version follows the reference closely, on purpose: a portrait between giant red letters on a pale studio backdrop, black label links, a dark backstage with raw plywood, short centred captions, and a second poster at the end. (The first version was a green modelling desk; it is in the git history.)
 
-Not copied: the film studio, the portrait, the red, blue and black palette, the typeface, the wording, or any code.
-
-**The idea here: a maker's desk.** The name is cut from pink modelling foam and stands on a green cutting mat. One A is two pencils and a ruler. The camera is small enough to walk between them.
+Written or made for this site: all code, the letters, the project scenes, the wording and the content. Nothing was taken from the reference's source or its film clips. The portrait was supplied by Atharva as an edited picture that still contains the suit, hands and phones of the reference's own portrait. The sash with the reference's lettering was removed. A photo of Atharva's own would be better before this is widely shared.
 
 | Stop | Object | What it says |
 | --- | --- | --- |
-| Poster | ATHARVA GAWAS in foam | Lines up from one spot only |
-| Behind it | Raw backs, propped on sticks, a card reading अथर्व | Who I am |
+| Poster | Portrait and ATHARVA GAWAS | Lines up from one spot only |
+| Behind it | A plywood wall, painted by hand, that lifts | Who I am, what I study, what I use |
 | Livewires | One board with two sides | Website on the front, admin dashboard on the back |
-| Sheetal Empire | A model cinema | The real site plays on the screen as you scroll |
-| GeoPilot | A layered foam landscape being scanned | The idea only; labelled as a model, not a screenshot |
+| Sheetal Empire | A small cinema | The real site plays on the screen as you scroll |
+| GeoPilot | A layered landscape being scanned | The idea only; labelled as a model, not a screenshot |
 | Experiments | A letter that unfolds, a loop of tape, before and after tiles | Unfold, LogicLoop, SatQuery |
-| First website | A sheet taped to a card | The original page from this repository, still working |
-| Second poster | SAY HELLO, colours reversed | Contact |
+| Earlier work | Five hanging boards, rising | First projects and the InAmigos internship |
+| Second poster | Portrait and THANK YOU | Contact |
 
 ## Tokens
 
-- Mat green `#0d5f48`, foam pink `#ffb3c6`, ruler yellow `#f5c53a`, masking-tape blue `#2f6fd0`, kraft `#b98a5a`, ink `#08281f`. All are materials found on a modelling desk.
-- Display: Sofia Sans Extra Condensed 900. Text: Familjen Grotesk. Handwriting (one word only): Kalam. All open licence, all self-hosted.
-- The ruler along the bottom is the navigation and the progress bar.
+- Backdrop `#9dbcc3`, letter red `#cc1f0b`, dark `#0e0f0f`, card `#f4ead6`, plywood `#d3a872`, trestle yellow `#d8ae2c`.
+- Display: Big Shoulders 900. Text: Schibsted Grotesk. Handwriting on the wall only: Kalam. All open licence, all self-hosted.
 
 ## Two ways to read it
 
-1. **Walk** (WebGL 2, motion allowed): the 3D desk.
+1. **Walk** (WebGL 2, motion allowed): the 3D set.
 2. **Flat**: an editorial page with real screenshots. It is the base HTML, so it is what you get with JavaScript off, reduced motion, data saver, or no WebGL. Anyone can switch with the button at the top.
 
 Project pages in `work/` are plain HTML and hold the detail.
 
 ## Rules
 
-- Nothing on the site is claimed that the project repositories do not show. No client results, awards or numbers.
+- Nothing on the site is claimed that the project repositories or the résumé do not show. No client results, awards or numbers.
+- The phone number on the résumé is left off the site.
 - Admin screenshots use sample people. SatQuery is credited as a team project.

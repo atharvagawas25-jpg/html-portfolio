@@ -1,4 +1,4 @@
-// The desk. One scene, one camera, driven by how far the page is scrolled.
+// The set. One scene, one camera, driven by how far the page is scrolled.
 // Every caption lives in index.html; this file only draws and decides which caption shows.
 import * as T from "./lib/three.min.js";
 import G from "./glyphs.js";
@@ -9,19 +9,19 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const mix = (a, b, t) => a + (b - a) * t;
 const ease = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const col = (h) => new T.Color(h);
-const C = { mat: "#0d5f48", foam: "#ffb3c6", yellow: "#f5c53a", tape: "#2f6fd0", kraft: "#b98a5a", wood: "#e2bd86", ink: "#08281f", card: "#f3f1ea", night: "#052019" };
+const C = { sky: "#9dbcc3", red: "#cc1f0b", yellow: "#d8ae2c", ply: "#d3a872", wood: "#d9b27a", ink: "#1a140c", card: "#f4ead6", dark: "#0e0f0f", teal: "#2f6170" };
 
 /* ---------- renderer, light, ground ---------- */
 const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFShadowMap;
 const scene = new T.Scene();
-scene.background = col(C.mat);
-scene.fog = new T.Fog(C.mat, 40, 130);
+scene.background = col(C.sky);
+scene.fog = new T.Fog(C.sky, 40, 130);
 const FOV = 35, TAN = Math.tan((FOV / 2) * Math.PI / 180), D0 = 20, EYE = D0 * TAN;
 const cam = new T.PerspectiveCamera(FOV, 1, 0.5, 400);
-const hemi = new T.HemisphereLight("#ffffff", "#c9e2d6", 2.5);
-const sun = new T.DirectionalLight("#fff4e2", 1.9);
+const hemi = new T.HemisphereLight("#ffffff", "#dfe6e6", 2.5);
+const sun = new T.DirectionalLight("#fff1dc", 1.9);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 3;
@@ -33,41 +33,45 @@ const mesh = (g, m, parent = scene, cast = true) => {
   const o = new T.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; parent.add(o); return o;
 };
 const box = (w, h, d, m, x = 0, y = 0, z = 0, p = scene) => { const o = mesh(new T.BoxGeometry(w, h, d), m, p); o.position.set(x, y, z); return o; };
-
 const paint = (w, h, fn, repeat) => {
   const c = document.createElement("canvas"); c.width = w; c.height = h; fn(c.getContext("2d"), w, h);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
   if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping;
   return t;
 };
-const gridTile = (bg, line) => paint(1024, 1024, (g, w) => {
-  g.fillStyle = bg; g.fillRect(0, 0, w, w); g.strokeStyle = line;
-  for (let i = 0; i <= 10; i++) {
-    const p = i * w / 10; g.globalAlpha = i % 10 ? (i === 5 ? .34 : .17) : .62; g.lineWidth = i % 10 ? 2.5 : 7;
-    g.beginPath(); g.moveTo(p, 0); g.lineTo(p, w); g.moveTo(0, p); g.lineTo(w, p); g.stroke();
+let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+// painted studio floorboards, seen end on
+const boards = paint(1024, 1024, (g, w) => {
+  for (let r = 0; r < 12; r++) for (let i = 0, x = -rand() * 400; x < w; i++) {
+    const l = 300 + rand() * 260, v = 62 + rand() * 20; g.fillStyle = `rgb(${v},${v + 3},${v + 5})`; g.fillRect(x, r * w / 12, l, w / 12);
+    g.fillStyle = "#15171899"; g.fillRect(x, r * w / 12, 3, w / 12); x += l;
   }
+  g.fillStyle = "#121415"; for (let r = 0; r < 12; r++) g.fillRect(0, r * w / 12, w, 4);
 }, true);
-const matTile = gridTile(C.mat, "#bfe6d2");
-const plane = (w, h, tile, x, y, z, flat) => {
-  const t = tile.clone(); t.repeat.set(w / 10, h / 10);
-  const o = mesh(new T.PlaneGeometry(w, h), std("#ffffff", { map: t }), scene, false);
-  if (flat) o.rotation.x = -Math.PI / 2; o.position.set(x, y, z); return o;
+boards.repeat.set(640 / 14, 300 / 14);
+{ const f = mesh(new T.PlaneGeometry(640, 300), std("#fff", { map: boards, roughness: .62 }), scene, false); f.rotation.x = -Math.PI / 2; f.position.x = 160; }
+const skyMat = std(C.sky);
+// a paper backdrop: wall, curve and floor in one sweep. From behind it isn't there.
+const backdrop = (x) => {
+  const prof = [[60, -34], [6, -34]]; for (let i = 1; i <= 10; i++) { const a = i / 10 * Math.PI / 2; prof.push([6 - 5.97 * Math.sin(a), -34 + 6 * (1 - Math.cos(a))]); } prof.push([.03, 15]);
+  const v = [], n = []; for (let i = 0; i < prof.length - 1; i++) { const [y0, z0] = prof[i], [y1, z1] = prof[i + 1], q = [[-52, y0, z0], [-52, y1, z1], [52, y0, z0], [52, y0, z0], [-52, y1, z1], [52, y1, z1]]; q.forEach((c) => v.push(...c)); }
+  const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(v, 3)); g.computeVertexNormals();
+  const o = mesh(g, skyMat, scene, false); o.position.x = x; return o;
 };
-plane(640, 300, matTile, 160, 0, 0, true);
-plane(100, 60, matTile, 0, 30, -34);
+const setFront = backdrop(0);
 
 /* ---------- letters that only line up from one spot ---------- */
-const foamMat = std("#ffffff", { vertexColors: true });
-const woodMat = std(C.wood), yellowMat = std(C.yellow, { roughness: .55 });
-const stickGeo = new T.CylinderGeometry(.09, .09, 1, 8); stickGeo.translate(0, .5, 0);
-const letterGeo = (ch, place, k, face, back) => {
+const foamMat = std("#ffffff", { vertexColors: true }), woodMat = std(C.wood), yellowMat = std(C.yellow, { roughness: .55 }), wire = std("#5d6466");
+const stickGeo = new T.BoxGeometry(.24, 1, .24); stickGeo.translate(0, .5, 0);
+const wireGeo = new T.CylinderGeometry(.025, .025, 1, 5); wireGeo.translate(0, .5, 0);
+const letterGeo = (ch, place, k, thick = 1.15) => {
   const g = G[ch], s = new T.Shape(g.outer.map(([x, y]) => new T.Vector2(x, y)));
   s.holes = g.holes.map((h) => new T.Path(h.map(([x, y]) => new T.Vector2(x, y))));
   const geo = new T.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false });
   const p = geo.attributes.position, n = geo.attributes.normal, colors = [];
-  const cf = col(face), cb = col(back), cs = col(face).multiplyScalar(.86);
+  const cf = col(C.red), cb = col(C.ply), cs = col(C.red).multiplyScalar(.7);
   for (let i = 0; i < p.count; i++) {
-    const kk = k + (1 - p.getZ(i)) * (1.15 / D0), [px, py] = place(p.getX(i), p.getY(i));
+    const kk = k + (1 - p.getZ(i)) * (thick / D0), [px, py] = place(p.getX(i), p.getY(i));
     const c = n.getZ(i) > .5 ? cf : n.getZ(i) < -.5 ? cb : cs;
     colors.push(c.r, c.g, c.b);
     p.setXYZ(i, px * kk, EYE + py * kk, D0 - D0 * kk);
@@ -76,99 +80,88 @@ const letterGeo = (ch, place, k, face, back) => {
   geo.computeVertexNormals();
   return geo;
 };
-const cylBetween = (a, b, r, m, p, sides = 6) => {
-  const v = b.clone().sub(a), o = mesh(new T.CylinderGeometry(r, r, v.length(), sides), m, p);
-  o.position.copy(a).addScaledVector(v, .5); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize()); return o;
-};
-const rulerTex = paint(1024, 160, (g, w, h) => {
-  g.fillStyle = C.yellow; g.fillRect(0, 0, w, h); g.fillStyle = "#241a06"; g.font = "700 46px Familjen, sans-serif";
-  for (let i = 0; i <= 50; i++) { const x = 12 + i * 20; g.fillRect(x, 0, 3, i % 5 ? 34 : 62); if (i % 10 === 0 && i < 50) g.fillText(i / 5, x + 10, 112); }
-});
 
-// Two pencils and a ruler standing in for one A.
-function pencilA(place, k, cellW) {
-  const g = new T.Group(), at = (x, y, dk = 0) => { const [px, py] = place(x, y), q = k + dk; return new T.Vector3(px * q, EYE + py * q, D0 - D0 * q); };
-  const r = Math.min(.5, cellW * k * .115), side = r / (cellW * k);
-  for (const s of [0, 1]) {
-    const foot = at(s ? 1 - side : side, .02), top = at(s ? .5 - side * .1 : .5 + side * .1, 1, s ? .028 : 0);
-    const dir = top.clone().sub(foot), L = dir.length(), u = dir.clone().normalize();
-    const pt = (f) => foot.clone().addScaledVector(u, L * f);
-    cylBetween(pt(.03), pt(.09), r * .96, std("#ff8fa9"), g, 16);
-    cylBetween(pt(.09), pt(.125), r, std("#c9ced1", { metalness: .5, roughness: .4 }), g, 16);
-    cylBetween(pt(.125), pt(.86), r, s ? std(C.tape, { roughness: .5 }) : yellowMat, g, 6);
-    const cone = mesh(new T.ConeGeometry(r, L * .14, 6), woodMat, g); cone.position.copy(pt(.93)); cone.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), u);
-    const lead = mesh(new T.ConeGeometry(r * .3, L * .043, 6), std("#20201f"), g); lead.position.copy(pt(.982)); lead.quaternion.copy(cone.quaternion);
-  }
-  const a = at(.05, .3, -.035), b = at(.95, .3, -.035), h = Math.abs(place(0, .11)[1] - place(0, 0)[1]) * k;
-  const bar = mesh(new T.BoxGeometry(a.distanceTo(b), h, .12), std("#fff", { map: rulerTex, roughness: .5 }), g);
-  bar.position.copy(a).add(b).multiplyScalar(.5);
-  return g;
-}
+/* the portrait, printed on card: one picture in front, thin plywood silhouettes behind it */
+const manTex = new T.TextureLoader().load("assets/me.webp", () => { posters.forEach((p) => p.man && (p.man.visible = true)); wake(); });
+manTex.colorSpace = T.SRGBColorSpace; manTex.anisotropy = 8;
+const manMat = new T.MeshBasicMaterial({ map: manTex, alphaTest: .5, side: T.FrontSide, color: "#fff" });
+const manBack = new T.MeshStandardMaterial({ color: C.ply, alphaMap: null, side: T.DoubleSide, roughness: .9 });
+manBack.onBeforeCompile = (sh) => { sh.uniforms.cut = { value: manTex }; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vCut;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvCut=uv;"); sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D cut;varying vec2 vCut;").replace("#include <clipping_planes_fragment>", "if(texture2D(cut,vCut).a<.5)discard;"); };
+const manShadow = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: manTex, alphaTest: .5 });
+const MAN = { w: 1106, h: 1032, x: 640 }; // x: the middle of the face, in pixels
 
 const posters = [];
-function poster({ rows, x, face, back, bottom, depths, pencil }) {
+function poster({ x, layout, depth }) {
   const group = new T.Group(); group.position.x = x; scene.add(group);
-  const letters = [];
-  const build = (aspect) => {
-    for (const l of letters) l.g.traverse((o) => o.geometry && o.geometry !== stickGeo && o.geometry.dispose());
+  const letters = [], p = { letters, group, x, man: null };
+  p.build = (aspect) => {
+    group.traverse((o) => { if (o.geometry && o.geometry !== stickGeo && o.geometry !== wireGeo) o.geometry.dispose(); });
     group.clear(); letters.length = 0;
-    const W = EYE * aspect, tall = aspect < 1, set = rows(tall), hpx = innerHeight;
-    const top = 1 - 2 * (tall ? 62 : 58) / hpx, low = -1 + 2 * bottom(tall) / hpx, gapY = tall ? .02 : .035;
-    const rh = (top - low - gapY * (set.length - 1)) / set.length;
-    set.forEach((word, r) => {
-      const mx = tall ? .04 : .016, gap = tall ? .022 : word.length > 5 ? .013 : .017, wide = [...word].map((c) => c === "W" ? 1.32 : c === "L" || c === "E" || c === "T" ? .9 : 1);
-      const unit = (2 * (1 - mx) - gap * (word.length - 1)) / wide.reduce((a, b) => a + b);
-      let cx = -1 + mx; const y0 = top - r * (rh + gapY) - rh;
-      [...word].forEach((ch, i) => {
+    const W = EYE * aspect, L = layout(aspect), gap = aspect < 1 ? .018 : .01; let n = 0;
+    for (const part of L.words) {
+      const wide = [...part.w].map((c) => c === "W" ? 1.3 : 1), unit = (part.x1 - part.x0 - gap * (part.w.length - 1)) / wide.reduce((a, b) => a + b);
+      let cx = part.x0;
+      [...part.w].forEach((ch, i) => {
         const x0 = cx, w = unit * wide[i]; cx += w + gap;
-        const place = (u, v) => [(x0 + u * w) * W, (y0 + v * rh) * EYE];
-        const k = depths(r, i, set.length), g = new T.Group();
-        const inner = pencil && r === 0 && pencil(tall) === i ? pencilA(place, k, w * W) : null;
-        const [bx, by] = place(.5, 0), base = new T.Vector3(bx * k, EYE + by * k, D0 - D0 * (k + .03));
-        if (inner) g.add(inner); else mesh(letterGeo(ch, place, k, face, back), foamMat, g);
-        g.children[0].position.copy(base).negate(); g.position.copy(base);
-        group.add(g);
-        const sticks = (inner ? [] : [.24, .76]).map((u) => {
-          const [sx] = place(u, 0), s = mesh(stickGeo, woodMat, group);
-          s.position.set(sx * (k + .03), 0, base.z); s.scale.set(1, Math.max(.01, base.y + .5), 1); return s;
+        const place = (u, v) => [(x0 + u * w) * W, (mix(part.y0, part.y1, v)) * EYE];
+        const k = depth(part.top, n++), g = new T.Group(), [bx, by] = place(.5, part.top ? 1 : 0), base = new T.Vector3(bx * k, EYE + by * k, D0 - D0 * (k + .03));
+        const m = mesh(letterGeo(ch, place, k), foamMat, g); m.position.copy(base).negate(); g.position.copy(base); group.add(g);
+        const sticks = [.24, .76].map((u) => {
+          const s = mesh(part.top ? wireGeo : stickGeo, part.top ? wire : woodMat, group), sx = place(u, 0)[0] * (k + .03);
+          if (part.top) { s.position.set(sx, base.y - .4, base.z); s.scale.y = 50; } else { s.position.set(sx, 0, base.z - .35); s.scale.y = Math.max(.3, base.y + 2.4); }
+          return s;
         });
-        letters.push({ g, sticks, rx: 0, vx: 0, rz: 0, vz: 0 });
+        letters.push({ g, sticks, hang: part.top, rx: 0, vx: 0, rz: 0, vz: 0 });
       });
-    });
+    }
+    // the portrait stands between the two rows
+    const u = L.man.size / 1032 * EYE, man = new T.Group(), geo = new T.PlaneGeometry(MAN.w * u, MAN.h * u);
+    const f = new T.Mesh(geo, manMat); f.castShadow = true; f.customDepthMaterial = manShadow; f.renderOrder = 1; man.add(f);
+    for (let i = 1; i <= 6; i++) { const b = new T.Mesh(geo, manBack); b.position.z = -i * .05; man.add(b); }
+    for (const s of [-1, 1]) box(.3, MAN.h * u * .26, .3, woodMat, s * MAN.w * u * .12, -MAN.h * u * .37, -.5, man);
+    man.position.set((MAN.w / 2 - MAN.x) * u + L.man.x * W, EYE + (L.man.y0 + L.man.size / 2) * EYE, 0); man.visible = !!manTex.image; group.add(man); p.man = man;
     for (const l of letters) l.g.traverse((o) => { o.userData.letter = l; });
   };
-  const p = { build, letters, group, x }; posters.push(p); return p;
+  posters.push(p); return p;
 }
-const zig = [.86, 1.5, 1.08, 1.32, .98, 1.55, 1.15], near = [.92, .66, 1.02, .74, .86];
+const far = [1.22, 1.62, 1.36, 1.5, 1.28, 1.7, 1.4], near = [.9, .68, .82, .74, .92];
+const px2 = (n) => 2 * n / innerHeight;
 const front = poster({
-  x: 0, rows: (tall) => tall ? ["ATH", "ARVA", "GAWAS"] : ["ATHARVA", "GAWAS"], face: C.foam, back: C.kraft,
-  bottom: () => 62, pencil: (tall) => tall ? 0 : 3,
-  depths: (r, i, n) => r === n - 1 ? near[i] : n === 3 && r === 1 ? [1.2, .95, 1.34, 1.06][i] : zig[i],
+  x: 0, depth: (top, i) => top ? far[i % 7] : near[i % 5],
+  layout: (a) => a < 1.05
+    ? { words: [{ w: "ATHARVA", top: 1, x0: -.95, x1: .95, y0: .5, y1: 1 - px2(62) }, { w: "GAWAS", x0: -.95, x1: .95, y0: -.975, y1: -.5 }], man: { size: Math.min(1.52, 1.86 * a * 1.5), y0: -1.02, x: 0 } }
+    : { words: [{ w: "ATH", top: 1, x0: -.98, x1: -.44 / a, y0: .03, y1: 1 - px2(58) }, { w: "ARVA", top: 1, x0: .42 / a, x1: .98, y0: .03, y1: 1 - px2(58) }, { w: "GAW", x0: -.98, x1: -.5 / a, y0: -.965, y1: -.02 }, { w: "AS", x0: .58 / a, x1: .98, y0: -.965, y1: -.02 }], man: { size: 1.62, y0: -1.02, x: 0 } },
 });
-const END = 390;
+const END = 430;
 const back = poster({
-  x: END, rows: () => ["SAY", "HELLO"], face: C.mat, back: C.kraft,
-  bottom: (tall) => tall ? 258 : 172, depths: (r, i) => r ? near[4 - i] : [1.4, 1.02, 1.56][i],
+  x: END, depth: (top, i) => top ? far[i % 7] : near[(i + 1) % 5],
+  layout: (a) => a < 1.05
+    ? { words: [{ w: "THANK", top: 1, x0: -.95, x1: .95, y0: .54, y1: 1 - px2(62) }, { w: "YOU", top: 1, x0: -.95, x1: .95, y0: .1, y1: .52 }], man: { size: Math.min(1.3, 1.86 * a * 1.3), y0: -1.02, x: 0 } }
+    : { words: [{ w: "THANK", top: 1, x0: -.98, x1: .98, y0: .03, y1: 1 - px2(58) }, { w: "YO", x0: -.98, x1: -.5 / a, y0: -.965, y1: -.02 }, { w: "U", x0: .58 / a, x1: .98, y0: -.965, y1: -.02 }], man: { size: 1.62, y0: -1.02, x: 0 } },
 });
-const pinkTile = gridTile(C.foam, "#ffffff");
-const pinkWall = plane(100, 60, pinkTile, END, 30, -34);
-const pinkFloor = plane(100, 90, pinkTile, END, .02, 11, true);
+const setBack = backdrop(END);
 
-/* ---------- the card behind the name ---------- */
-const nameCard = new T.Mesh(new T.PlaneGeometry(9, 4.6), std("#ffffff"));
-nameCard.receiveShadow = nameCard.castShadow = true; nameCard.position.set(0, 3.3, -.2); nameCard.rotation.set(0, Math.PI - .06, 0); nameCard.rotation.z = -.025;
-const cardStand = new T.Group(); cardStand.position.z = -13.2; scene.add(cardStand); cardStand.add(nameCard);
-box(9, 4.6, .2, std(C.kraft), 0, 3.3, -.05, cardStand).rotation.set(0, -.06, .025);
-for (const s of [-1, 1]) box(.18, 4.6, .18, woodMat, s * 3.4, 2.2, .2, cardStand);
-new FontFace("Kalam", "url(fonts/kalam-atharva.woff2)").load().then((f) => {
-  document.fonts.add(f);
-  nameCard.material.map = paint(1440, 736, (g, w, h) => {
-    g.fillStyle = "#c79a68"; g.fillRect(0, 0, w, h);
-    g.globalAlpha = .08; g.fillStyle = "#5b3a17"; for (let i = 0; i < w; i += 9) g.fillRect(i, 0, 3, h); g.globalAlpha = 1;
-    g.fillStyle = C.ink; g.font = "700 400px Kalam"; g.textAlign = "center"; g.fillText("अथर्व", w / 2, h * .72);
-    g.fillStyle = C.tape; for (const [x, y, r] of [[30, 30, -.7], [w - 30, 30, .7]]) { g.save(); g.translate(x, y); g.rotate(r); g.globalAlpha = .92; g.fillRect(-130, -34, 260, 68); g.restore(); }
+/* ---------- the plywood wall behind the name. It lifts. ---------- */
+const wall = new T.Group(); wall.position.set(0, 0, -13); scene.add(wall);
+const WW = 17, WH = 14;
+const wallFace = mesh(new T.PlaneGeometry(WW, WH), std("#fff"), wall); wallFace.position.set(0, WH / 2, -.16); wallFace.rotation.y = Math.PI;
+box(WW, WH, .3, std(C.ply), 0, WH / 2, 0, wall);
+for (let i = -2; i <= 2; i++) box(.3, WH, .5, woodMat, i * 4, WH / 2, .4, wall);
+for (const s of [-1, 1]) box(.06, 40, .06, wire, s * 6, WH + 20, 0, wall);
+const hand = (src, name) => new FontFace(name, `url(fonts/${src}.woff2)`).load().then((f) => document.fonts.add(f));
+Promise.all([hand("kalam-atharva", "Kalam Deva"), hand("kalam-latin", "Kalam"), document.fonts.load('900 40px "Big Shoulders"')]).then(() => {
+  wallFace.material.map = paint(1700, 1400, (g, w, h) => {
+    g.fillStyle = "#d3a872"; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 260; i++) { g.globalAlpha = .04 + rand() * .06; g.fillStyle = rand() > .5 ? "#7a4d1e" : "#fff0d0"; g.fillRect(0, rand() * h, w, 1 + rand() * 5); }
+    g.globalAlpha = .5; g.fillStyle = "#6d451c"; for (const x of [0, 425, 850, 1275]) g.fillRect(x, 0, 4, h); g.fillRect(0, h / 2, w, 4); g.globalAlpha = 1;
+    g.fillStyle = C.ink; g.textBaseline = "alphabetic";
+    const t = (s, f, x, y, r = 0, c = C.ink) => { g.save(); g.translate(x, y); g.rotate(r); g.font = f; g.fillStyle = c; g.fillText(s, 0, 0); g.restore(); };
+    t("THE BACK OF", '900 120px "Big Shoulders"', 120, 210); t("ATHARVA", '900 400px "Big Shoulders"', 112, 540); t("GAWAS", '900 400px "Big Shoulders"', 112, 880);
+    t("अथर्व", '700 170px "Kalam Deva"', 760, 205, -.03, "#a01a0a");
+    t("HTML, CSS, JS, Node", "700 72px Kalam", 130, 1035, -.02, "#a01a0a"); t("Express: still learning it", "700 72px Kalam", 130, 1150, .012, "#a01a0a"); t("Python, a bit", "700 72px Kalam", 160, 1265, -.03, "#a01a0a");
+    t("MIND YOUR HEAD", '900 100px "Big Shoulders"', 940, 1265);
   });
-  nameCard.material.needsUpdate = true; wake();
+  wallFace.material.needsUpdate = true; wake();
 }).catch(() => {});
 
 /* ---------- pictures ---------- */
@@ -180,7 +173,7 @@ const picture = (src, at) => {
 };
 const face = (w, h, m, p, x, y, z, ry = 0) => { const o = mesh(new T.PlaneGeometry(w, h), m, p, false); o.position.set(x, y, z); o.rotation.y = ry; return o; };
 const prop = (parent, x, z, h, lean = 1) => { for (const s of [-1, 1]) { const o = box(.22, h, .22, woodMat, x * s, h / 2 - .2, z * lean, parent); o.rotation.x = .3 * lean; } };
-const tapeStrip = (p, x, y, z, r, ry = 0) => { const o = mesh(new T.PlaneGeometry(2, .55), std(C.tape), p, false); o.position.set(x, y, z); o.rotation.set(0, ry, r); return o; };
+const tapeStrip = (p, x, y, z, r, ry = 0) => { const o = mesh(new T.PlaneGeometry(2, .55), std(C.yellow), p, false); o.position.set(x, y, z); o.rotation.set(0, ry, r); return o; };
 
 /* ---------- Livewires: a board with two sides ---------- */
 const lw = new T.Group(); lw.position.x = 64; scene.add(lw);
@@ -195,7 +188,7 @@ const slipTex = paint(300, 180, (g, w, h) => { g.fillStyle = C.card; g.fillRect(
 const slipMat = std("#fff", { map: slipTex, side: T.DoubleSide });
 const slips = Array.from({ length: 7 }, (_, i) => { const o = mesh(new T.PlaneGeometry(2.4, 1.44), slipMat, lw); o.userData.i = i; return o; });
 const moveSlips = (s) => slips.forEach((o) => {
-  const i = o.userData.i, t = ease(2.95 + i * .07, 3.45 + i * .07, s), a = Math.sin(t * Math.PI), x = -5.4 + i * 1.8;
+  const i = o.userData.i, t = ease(3.2 + i * .05, 3.55 + i * .05, s), a = Math.sin(t * Math.PI), x = -5.4 + i * 1.8;
   o.position.set(x * mix(.8, 1.1, t), mix(3.2, .06 + i * .012, t) + a * (11 + (i % 3)), mix(-.5, 4.2 + (i % 3) * 1.1, t));
   o.rotation.set(mix(0, -Math.PI / 2, t) + a * 1.1, a * .5, a * (i % 2 ? .9 : -.7) + t * (i - 3) * .12); o.visible = t > .002;
 });
@@ -207,13 +200,13 @@ box(SW + 1, SH + 1, .5, std("#0b0b0b"), 0, 7.2, -5.3, se);
 const filmMat = picture("sheetal-scroll", 4.4);
 filmMat.userData.tex = (t) => { t.repeat.set(1, (SH / SW) / (3879 / 1000)); t.offset.y = 1 - t.repeat.y; };
 face(SW, SH, filmMat, se, 0, 7.2, -5);
-const curtain = std("#7d1f36", { side: T.DoubleSide });
+const curtain = std("#a81f17", { side: T.DoubleSide });
 for (const s of [-1, 1]) {
   const g = new T.PlaneGeometry(4.6, 14.4, 60, 1), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 6.2) * .35);
   g.computeVertexNormals(); const o = mesh(g, curtain, se); o.position.set(s * (SW / 2 + 1.9), 7.2, -4.5);
 }
-const seatMat = std(C.foam);
+const seatMat = std("#8d2436");
 for (let r = 0; r < 3; r++) for (let i = -4; i <= 4; i++) {
   if (r === 1 && i === 2) continue; // someone always leaves a gap
   const x = i * 2.1 + (r % 2 ? 1 : 0), z = 5 + r * 2.8;
@@ -224,7 +217,7 @@ const beamMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, sid
   fragmentShader: "varying float v;uniform float o;void main(){gl_FragColor=vec4(1.,.93,.8,1.)*o*(.03+.26*v*v);}" });
 { const g = new T.CylinderGeometry(.25, 7.4, 23, 4, 1, true); g.rotateY(Math.PI / 4); g.rotateX(Math.PI / 2); g.scale(1.15, .72, 1); const b = new T.Mesh(g, beamMat); b.position.set(0, 9.4, 6.6); b.rotation.x = -.19; se.add(b); }
 
-/* ---------- GeoPilot: foam contours, scanned ---------- */
+/* ---------- GeoPilot: layered contours, scanned ---------- */
 const geo = new T.Group(); geo.position.x = 172; scene.add(geo);
 const N = 256, field = new Uint8Array(N * N * 4), rnd = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = ease(0, 1, x - i), v = ease(0, 1, y - j); return mix(mix(rnd(i, j), rnd(i + 1, j), u), mix(rnd(i, j + 1), rnd(i + 1, j + 1), u), v); };
@@ -237,7 +230,7 @@ const GS = 17, LV = 9, SUB = 5, geoU = { f: { value: fieldTex }, scan: { value: 
 const layerMat = (lv, edge) => new T.ShaderMaterial({ uniforms: { ...geoU, lv: { value: lv / LV }, edge: { value: edge }, stp: { value: 1 / LV } },
   vertexShader: "varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
   fragmentShader: `uniform sampler2D f;uniform float lv,edge,scan,stp;varying vec2 u;
-  vec3 ramp(float t){vec3 a=vec3(.16,.40,.80),b=vec3(.18,.55,.38),c=vec3(.96,.77,.23),d=vec3(1.,.62,.70);return t<.2?a:t<.5?mix(b,c*.8+b*.2,(t-.2)/.3):t<.75?mix(c,d,(t-.5)/.25):mix(d,vec3(1.),(t-.75)/.3);}
+  vec3 ramp(float t){vec3 a=vec3(.24,.46,.54),b=vec3(.45,.60,.52),c=vec3(.96,.77,.23),d=vec3(.86,.25,.12);return t<.2?a:t<.5?mix(b,c*.8+b*.2,(t-.2)/.3):t<.75?mix(c,d,(t-.5)/.25):mix(d,vec3(1.),(t-.75)/.3);}
   void main(){float h=texture2D(f,u).r;if(h<lv)discard;
   float sh=smoothstep(-.012,.02,texture2D(f,u+vec2(-.016,.014)).r-lv-stp);
   vec3 c=mix(vec3(.95,.945,.92),ramp(lv+stp*.5),smoothstep(-.004,.004,scan-u.x));
@@ -245,12 +238,12 @@ const layerMat = (lv, edge) => new T.ShaderMaterial({ uniforms: { ...geoU, lv: {
   c=mix(c,vec3(1.),.9*(1.-smoothstep(0.,.006,abs(scan-u.x)))*stp*9.);
   gl_FragColor=vec4(c,1.);
   }` });
-box(GS + 1.4, .8, GS + 1.4, std(C.kraft), 0, .4, 0, geo);
+box(GS + 1.4, .8, GS + 1.4, std(C.ply), 0, .4, 0, geo);
 for (let l = 0; l < LV; l++) for (let s = 0; s < SUB; s++) {
   const o = new T.Mesh(new T.PlaneGeometry(GS, GS), layerMat(l, s < SUB - 1 ? 1 : 0)); o.rotation.x = -Math.PI / 2; o.position.y = .82 + (l + s / SUB) * .42; geo.add(o);
 }
 const sat = new T.Group(); geo.add(sat);
-box(1.5, 1.5, 1.8, std(C.kraft), 0, 0, 0, sat);
+box(1.5, 1.5, 1.8, std(C.ply), 0, 0, 0, sat);
 const cell = std("#fff", { map: paint(256, 128, (g, w, h) => { g.fillStyle = "#17478f"; g.fillRect(0, 0, w, h); g.strokeStyle = "#a9c4ea"; g.lineWidth = 5; for (let i = 0; i <= 4; i++) { g.strokeRect(i * 64, 0, 64, 64); g.strokeRect(i * 64, 64, 64, 64); } }) });
 for (const s of [-1, 1]) { box(.3, .14, .14, woodMat, 0, 0, s * 1.1, sat); box(1.3, .08, 3, cell, 0, 0, s * 2.7, sat); }
 box(.02, 30, .02, std("#e9f3ee"), 0, 15.6, 0, sat);
@@ -266,54 +259,56 @@ for (let i = 0; i < 3; i++) {
   const h = new T.Group(); (i ? hinge[i - 1] : uf).add(h); hinge.push(h); h.position.y = i ? -PH : 12.9;
   box(LW, PH, .06, paper, 0, -PH / 2, 0, h); face(LW, PH, letterM[i], h, 0, -PH / 2, .035);
 }
-uf.rotation.x = 0; box(LW + 1.2, 13.4, .3, std(C.kraft), 0, 6.7, -.4, uf); prop(uf, 3, -2.4, 11, 1);
+uf.rotation.x = 0; box(LW + 1.2, 13.4, .3, std(C.ply), 0, 6.7, -.4, uf); prop(uf, 3, -2.4, 11, 1);
 tapeStrip(uf, -LW / 2 + .3, 12.7, .12, .7); tapeStrip(uf, LW / 2 - .3, 12.7, .12, -.7);
 
 // LogicLoop: a loop you can roll
 const ll = new T.Group(); ll.position.set(245, 0, 0); scene.add(ll);
 box(14.6, 9.4, .4, std("#0c0d12"), 0, 5.4, 0, ll); face(14, 8.75, picture("logicloop", 8), ll, 0, 5.4, .22); prop(ll, 5, -2, 8, 1);
 const loop = new T.Group(); ll.add(loop);
-{ const ring = (r0, r1, m) => { const s = new T.Shape(); s.absarc(0, 0, r1, 0, Math.PI * 2); const h = new T.Path(); h.absarc(0, 0, r0, 0, Math.PI * 2, true); s.holes.push(h); const g = new T.ExtrudeGeometry(s, { depth: 1.5, bevelEnabled: false, curveSegments: 48 }); mesh(g, m, loop); }; ring(1.9, 2.8, std("#8b7bff", { roughness: .5 })); ring(1.68, 1.9, std(C.kraft)); box(1.3, .5, 1.52, std("#b8adff"), 1.6, 2.32, .75, loop).rotation.z = -.62; }
+{ const ring = (r0, r1, m) => { const s = new T.Shape(); s.absarc(0, 0, r1, 0, Math.PI * 2); const h = new T.Path(); h.absarc(0, 0, r0, 0, Math.PI * 2, true); s.holes.push(h); const g = new T.ExtrudeGeometry(s, { depth: 1.5, bevelEnabled: false, curveSegments: 48 }); mesh(g, m, loop); }; ring(1.9, 2.8, std("#cc1f0b", { roughness: .5 })); ring(1.68, 1.9, std(C.ply)); box(1.3, .5, 1.52, std("#e6604e"), 1.6, 2.32, .75, loop).rotation.z = -.62; }
 
 // SatQuery: the same place on two dates
 const sq = new T.Group(); sq.position.set(275, 0, 0); scene.add(sq);
 box(14.6, 9.4, .4, std("#101312"), 0, 5.6, -2.4, sq); face(14, 8.75, picture("satquery", 9), sq, 0, 5.6, -2.18); prop(sq, 5, -4.4, 8, 1);
 const tiles = ["flood-1", "flood-2"].map((n) => { const t = new T.Group(); box(4.4, 4.4, .25, std(C.card), 0, 0, 0, t); face(4, 4, picture(n, 9), t, 0, 0, .14); sq.add(t); return t; });
 
-// The first website, taped to a card
-const fs = new T.Group(); fs.position.set(307, 0, 0); scene.add(fs);
-box(15.4, 8.7, .3, std(C.kraft), 0, 5.4, 0, fs); face(14, 7.13, picture("first-site", 10), fs, 0, 5.4, .2).rotation.z = .02; prop(fs, 5, -2, 8, 1);
-tapeStrip(fs, -6.9, 8.8, .24, .72); tapeStrip(fs, 6.9, 9.1, .24, -.68); tapeStrip(fs, -6.9, 1.8, .24, -.7); tapeStrip(fs, 6.9, 2, .24, .72);
-// loose things on the desk, so it feels used
-[[34, 14, .5, C.yellow], [146, 13, .2, C.yellow], [193, 11, -.6, C.foam], [231, -9, .4, C.yellow], [291, -10, -.3, C.tape]].forEach(([x, z, r, c]) => {
-  const g = new T.Group(), a = new T.Vector3(-5, .42, 0), b = new T.Vector3(4, .42, 0); g.position.set(x, 0, z); g.rotation.y = r; scene.add(g);
-  cylBetween(a, b, .42, std(c, { roughness: .5 }), g); const k = mesh(new T.ConeGeometry(.42, 1.3, 6), woodMat, g); k.position.set(4.65, .42, 0); k.rotation.z = -Math.PI / 2; const l = mesh(new T.ConeGeometry(.13, .4, 6), std("#222"), g); l.position.set(5.12, .42, 0); l.rotation.z = -Math.PI / 2;
+// early projects, oldest first
+const early = new T.Group(); early.position.set(307, 0, 0); scene.add(early);
+const hung = [["first", "MY FIRST WEBSITE"], ["calc", "CALCULATOR"], ["simon", "SIMON GAME"], ["weather", "WEATHER APP"], ["ngo", "NGO WEBSITE"]].map(([src, name], i) => {
+  const g = new T.Group(); early.add(g); box(6.7, 4.5, .25, std("#141413"), 0, 0, 0, g); face(6.4, 4, picture("early-" + src, 10), g, 0, .1, .14);
+  const tag = mesh(new T.PlaneGeometry(4.6, 1), std("#fff"), g); tag.position.set(-1, -2.9, .16);
+  document.fonts.load('900 40px "Big Shoulders"').then(() => { tag.material.map = paint(460, 100, (c, w, h) => { c.fillStyle = C.card; c.fillRect(0, 0, w, h); c.fillStyle = "#c9200c"; c.font = '900 58px "Big Shoulders"'; c.fillText(name, 20, 71); }); tag.material.needsUpdate = true; wake(); });
+  for (const q of [-1, 1]) box(.04, 40, .04, wire, q * 2.8, 22.2, 0, g);
+  return g;
 });
+const hang = (tall) => hung.forEach((g, i) => tall ? g.position.set(i === 4 ? 0 : (i % 2 ? 3.6 : -3.6), 4 + Math.floor(i / 2) * 6.2, i * .3) : g.position.set((i - 2) * 7.4, 4.6 + i * 1.5, Math.abs(i - 2) * .9));
 
 /* ---------- the walk ---------- */
 // s: stop, t: look at, az/el: direction the camera sits in, w/h: what must fit, side: leave room for a caption
 const P = Math.PI, HERO = { t: [0, EYE, 0], az: 0, el: 0, hero: 1 };
 const keys = [
   { s: 0, ...HERO }, { s: .06, ...HERO },
-  { s: .62, t: [0, 5.5, -2], az: .82, el: .2, w: 24, wt: 17, h: 14, side: 1 }, { s: 1, t: [0, 5.5, -2], az: .98, el: .17, w: 24, wt: 17, h: 14, side: 1 },
-  { s: 1.6, t: [0, 4.6, -12], az: 2.95, el: .05, w: 12, h: 9, side: 1 }, { s: 2, t: [1, 4.6, -12], az: 3.08, el: .06, w: 12, h: 9, side: 1 },
-  { s: 2.55, t: [61.8, 6, 0], az: P + .12, el: .03, w: 23.5, h: 11.5, side: 1 }, { s: 2.95, t: [61.8, 6, 0], az: P - .1, el: .03, w: 23.5, h: 11.5, side: 1 },
-  { s: 3.25, t: [64, 6.5, 0], az: P / 2, el: .22, w: 18, h: 13, side: .5 },
-  { s: 3.6, t: [64, 5.6, 1], az: .16, el: .08, w: 17, h: 12, side: 1 }, { s: 4, t: [64, 5.6, 1], az: -.06, el: .06, w: 17, h: 12, side: 1 },
-  { s: 4.5, t: [118, 6.2, -2], az: .12, el: .09, w: 25, h: 14, side: .8 }, { s: 5.3, t: [118, 6.6, -4], az: -.05, el: .04, w: 22, h: 13, side: .8 },
-  { s: 5.75, t: [172, 2, 0], az: -.4, el: .42, w: 24, h: 17, side: 1 }, { s: 6.4, t: [172, 1.5, 0], az: .12, el: .86, w: 22, h: 19, side: 1 },
-  { s: 6.8, t: [216, 6.6, 0], az: .3, el: .04, w: 12, h: 14.6, side: 1 }, { s: 7.3, t: [216, 6.6, 0], az: .05, el: .03, w: 12, h: 14.6, side: 1 },
-  { s: 7.7, t: [244, 5.2, 0], az: -.32, el: .06, w: 18, h: 11, side: 1 }, { s: 8.15, t: [244, 5.2, 0], az: -.08, el: .05, w: 18, h: 11, side: 1 },
-  { s: 8.55, t: [275, 5.2, 0], az: .3, el: .07, w: 16.5, h: 11, side: 1 }, { s: 9, t: [275, 5.2, 0], az: .06, el: .05, w: 16.5, h: 11, side: 1 },
-  { s: 9.4, t: [307, 5.3, 0], az: -.24, el: .06, w: 16.5, h: 10.5, side: 1 }, { s: 9.85, t: [307, 5.3, 0], az: -.02, el: .05, w: 16.5, h: 10.5, side: 1 },
-  { s: 10.35, t: [END, 5.5, -2], az: -.8, el: .16, w: 26, h: 15 },
+  { s: .62, t: [0, 6, -2], az: .8, el: .14, w: 26, wt: 15, h: 13.5, free: 1 }, { s: 1, t: [0, 6, -3], az: 1, el: .12, w: 27, wt: 16, h: 14, free: 1 },
+  { s: 1.55, t: [0, 7, -13], az: 2.9, el: .03, w: 18, wt: 17.5, h: 14.6 }, { s: 1.95, t: [0, 7, -13], az: 3.1, el: .02, w: 18, wt: 17.5, h: 14.6 },
+  { s: 2.3, t: [0, 6.5, -4], az: 3.2, el: .04, w: 21, wt: 14, h: 14 }, { s: 2.6, t: [0, 6.5, -3], az: 3.28, el: .05, w: 21, wt: 14, h: 14 },
+  { s: 3, t: [61.8, 6, 0], az: P + .12, el: .03, w: 23.5, h: 11.5 }, { s: 3.2, t: [61.8, 6, 0], az: P - .1, el: .03, w: 23.5, h: 11.5 },
+  { s: 3.42, t: [64, 6.5, 0], az: P / 2, el: .22, w: 18, h: 13 },
+  { s: 3.68, t: [64, 6, 1], az: .16, el: .06, w: 18, h: 12 }, { s: 4, t: [64, 6, 1], az: -.06, el: .05, w: 18, h: 12 },
+  { s: 4.5, t: [118, 6.4, -2], az: .12, el: .07, w: 25, h: 14 }, { s: 5.3, t: [118, 6.8, -4], az: -.05, el: .04, w: 21, h: 13 },
+  { s: 5.75, t: [172, 2, 0], az: -.4, el: .42, w: 24, h: 15 }, { s: 6.4, t: [172, 1.5, 0], az: .12, el: .8, w: 22, h: 17 },
+  { s: 6.8, t: [216, 6.6, 0], az: .3, el: .03, w: 12, h: 14.4 }, { s: 7.3, t: [216, 6.6, 0], az: .05, el: .02, w: 12, h: 14.4 },
+  { s: 7.7, t: [244, 5.2, 0], az: -.32, el: .05, w: 18, h: 11 }, { s: 8.15, t: [244, 5.2, 0], az: -.08, el: .04, w: 18, h: 11 },
+  { s: 8.55, t: [275, 5.2, 0], az: .3, el: .06, w: 16.5, h: 11 }, { s: 9, t: [275, 5.2, 0], az: .06, el: .04, w: 16.5, h: 11 },
+  { s: 9.4, t: [307, 7.2, 1], tt: [307, 9.6, 1], az: -.3, el: .02, w: 39, wt: 14.6, h: 14, ht: 20 }, { s: 9.9, t: [307, 7.2, 1], tt: [307, 9.6, 1], az: .08, el: .01, w: 38, wt: 14.6, h: 14, ht: 20 },
+  { s: 10.4, t: [END, 6, -2], az: -.8, el: .12, w: 28, wt: 15, h: 15, free: 1 },
   { s: 10.95, ...HERO, t: [END, EYE, 0] }, { s: 12, ...HERO, t: [END, EYE, 0] },
 ];
 let W = 1, H = 1, aspect = 1;
 const solve = (k) => {
   if (k.hero) return { ...k, d: D0, ox: 0, oy: 0 };
-  const tall = aspect < .9, side = k.side || 0, fx = tall ? .94 : mix(.86, .58, side), fy = tall ? .52 : .74;
-  return { ...k, d: Math.max((tall && k.wt || k.w) / (2 * TAN * aspect * fx), k.h / (2 * TAN * fy)), ox: tall ? 0 : .17 * side, oy: tall ? -.15 * Math.min(1, side * 2) : -.015 };
+  const tall = aspect < 1.05, w = tall && k.wt || k.w, h = tall && k.ht || k.h, fy = k.free ? .8 : tall ? .56 : .6;
+  return { ...k, t: tall && k.tt || k.t, d: Math.max(w / (2 * TAN * aspect * (tall ? .94 : .84)), h / (2 * TAN * fy)), ox: 0, oy: k.free ? .01 : tall ? -.1 : -.095 };
 };
 let path = [];
 const view = { t: new T.Vector3() };
@@ -325,11 +320,10 @@ const at = (s) => {
   view.az = m("az"); view.el = m("el"); view.d = m("d") + far; view.ox = m("ox"); view.oy = m("oy"); return view;
 };
 
-/* ---------- scroll, captions, ruler ---------- */
+/* ---------- scroll, captions, chapters ---------- */
 const sections = [...document.querySelectorAll("main > section")].map((e) => ({ e, a: +e.dataset.a, b: +e.dataset.b }));
 const caps = [...document.querySelectorAll(".say")].map((e) => { const [a, b] = e.dataset.in.split(" ").map(Number); return { e, a, b }; });
-const links = [...document.querySelectorAll(".ruler a")].map((e) => ({ e, go: +e.dataset.go, from: +e.dataset.from }));
-const marker = document.querySelector(".ruler i");
+const links = [...document.querySelectorAll(".chap a")].map((e) => ({ e, go: +e.dataset.go, from: +e.dataset.from }));
 const measure = () => { for (const s of sections) { s.top = s.e.offsetTop; s.h = s.e.offsetHeight; } };
 const stop = () => {
   const y = scrollY; let r = sections[0];
@@ -339,36 +333,37 @@ const stop = () => {
 };
 const goTo = (s, smooth = true) => {
   const r = sections.find((q) => s >= q.a && s <= q.b) || sections.at(-1), h = r === sections.at(-1) ? r.h - innerHeight : r.h;
-  // long trips cut instead of racing through the whole desk
+  // long trips cut instead of racing through the whole set
   const y = r.top + h * (s - r.a) / (r.b - r.a), long = Math.abs(y - scrollY) > innerHeight * 5;
   scrollTo({ top: y, behavior: smooth && !long ? "smooth" : "instant" }); if (long) S = stop();
 };
 
 let S = 0, want = 0, running = false, last = 0, px = 0, py = 0, tx = 0, ty = 0, dirty = 3, live = true;
 const wake = () => { dirty = Math.max(dirty, 2); if (!running && live && !document.hidden) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
-const night = col(C.night), day = col(C.mat), pink = col(C.foam), sky = new T.Color();
+const dusk = col(C.dark), day = col(C.sky), sky = new T.Color();
 
 function captions(s) {
   for (const c of caps) c.e.classList.toggle("on", s >= c.a && s <= c.b);
   let cur = links[0]; for (const l of links) if (s >= l.from) cur = l;
   for (const l of links) l === cur ? l.e.setAttribute("aria-current", "true") : l.e.removeAttribute("aria-current");
-  marker.style.transform = `translateX(${clamp(s / 11) * 100}%)`;
-  root.classList.toggle("poster", s < .1); root.classList.toggle("pink", s > 10.2); root.classList.toggle("night", s > 4.3 && s < 5.6);
+  root.classList.toggle("poster", s < .1); root.classList.toggle("dark", s > 1.25 && s < 10.3);
 }
 function draw(s) {
   const v = at(s), calm = s < .06 || s > 10.95 ? .35 : 1;
   const az = v.az + px * .035 * calm, el = v.el - py * .02 * calm, d = v.d;
   cam.position.set(v.t.x + d * Math.sin(az) * Math.cos(el), Math.max(.8, v.t.y + d * Math.sin(el)), v.t.z + d * Math.cos(az) * Math.cos(el));
   cam.lookAt(v.t); cam.setViewOffset(W, H, -v.ox * W, -v.oy * H, W, H); cam.updateProjectionMatrix();
-  const dark = ease(4.05, 4.5, s) * (1 - ease(5.3, 5.7, s)), rose = ease(9.95, 10.4, s);
-  sky.copy(day).lerp(night, dark * .92).lerp(pink, rose); scene.background.copy(sky); scene.fog.color.copy(sky);
-  scene.fog.near = d * 1.25 + 14; scene.fog.far = d * 1.25 + 95;
-  hemi.intensity = mix(2.5, .3, dark); sun.intensity = mix(1.9, .12, dark); beamMat.uniforms.o.value = dark;
-  sun.target.position.set(v.t.x, 0, 0); sun.position.set(v.t.x - 15, 30, 32);
-  front.group.visible = s < 3.1; back.group.visible = s > 9.3; pinkFloor.visible = pinkWall.visible = s > 9.3;
-  const grow = [ease(.02, .16, s), 1 - ease(10.86, 10.95, s)];
-  [front, back].forEach((p, i) => p.letters.forEach((l) => l.sticks.forEach((k) => { k.scale.x = k.scale.z = Math.max(.001, grow[i]); k.visible = grow[i] > .01; })));
-  const up = ease(.12, .6, s); cardStand.rotation.x = -(1 - up) * 1.5; cardStand.visible = up > .001 && s < 3.1;
+  const lit = Math.max(1 - ease(1, 1.45, s), ease(10.05, 10.5, s)), film = ease(4.1, 4.5, s) * (1 - ease(5.3, 5.7, s));
+  sky.copy(dusk).lerp(day, Math.max(1 - ease(.9, 1.3, s), ease(10.2, 10.6, s))); scene.background.copy(sky); scene.fog.color.copy(sky);
+  scene.fog.near = d * 1.2 + mix(4, 40, lit); scene.fog.far = d * 1.2 + mix(55, 120, lit);
+  hemi.intensity = mix(mix(.95, .22, film), 2.5, lit); sun.intensity = mix(mix(1.9, .1, film), 1.9, lit); beamMat.uniforms.o.value = film;
+  const behind = s > 1.2 && s < 3.3 ? -1 : 1;
+  sun.target.position.set(v.t.x, 0, 0); sun.position.set(v.t.x - 15, 30, 32 * mix(1, behind, ease(1.2, 1.5, s)));
+  front.group.visible = setFront.visible = s < 3.1; back.group.visible = setBack.visible = s > 10;
+  wall.visible = s > .7 && s < 3.1; wall.position.y = ease(1.95, 2.35, s) * 19;
+  const show = [ease(.02, .16, s), 1 - ease(10.86, 10.95, s)];
+  [front, back].forEach((q, i) => q.letters.forEach((l) => l.sticks.forEach((k) => { k.scale.x = k.scale.z = Math.max(.001, show[i]); k.visible = show[i] > .01; })));
+  manMat.color.setScalar(mix(.55, 1, lit));
   moveSlips(s);
   if (filmMat.map) filmMat.map.offset.y = mix(1 - filmMat.map.repeat.y, 0, ease(4.55, 5.5, s) * .92);
   const scan = ease(5.72, 6.42, s); geoU.scan.value = mix(-.01, 1.01, scan); ray.position.x = sat.position.x = (geoU.scan.value - .5) * GS; sat.position.y = 9; ray.visible = scan > 0 && scan < 1;
@@ -382,7 +377,7 @@ const spring = (dt) => {
   for (const p of [front, back]) for (const l of p.letters) {
     if (Math.abs(l.rx) + Math.abs(l.vx) + Math.abs(l.rz) + Math.abs(l.vz) < .0008) { l.g.rotation.set(0, 0, 0); l.rx = l.vx = l.rz = l.vz = 0; continue; }
     l.vx += (-150 * l.rx - 7 * l.vx) * dt; l.vz += (-150 * l.rz - 7 * l.vz) * dt; l.rx += l.vx * dt; l.rz += l.vz * dt;
-    l.g.rotation.set(l.rx, 0, l.rz); busy = true;
+    l.g.rotation.set(l.hang ? -l.rx : l.rx, 0, l.rz); busy = true;
   }
   return busy;
 };
@@ -405,11 +400,11 @@ function resize() {
   if (w === sizeW && h === sizeH) return wake();
   sizeW = W = w; sizeH = H = h; aspect = w / h;
   renderer.setPixelRatio(Math.min(devicePixelRatio, w < 700 ? 2 : 1.75)); renderer.setSize(w, h, false);
-  cam.aspect = aspect; path = keys.map(solve); posters.forEach((p) => p.build(aspect)); wake();
+  cam.aspect = aspect; path = keys.map(solve); hang(aspect < 1.05); posters.forEach((p) => p.build(aspect)); wake();
 }
 const pick = new T.Raycaster(), pt = new T.Vector2(); let over = null;
 const letterAt = (e) => {
-  const p = S < 1 ? front : S > 10.4 ? back : null; if (!p) return null;
+  const p = S < 1.2 ? front : S > 10.4 ? back : null; if (!p) return null;
   pt.set(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2); pick.setFromCamera(pt, cam);
   const hit = pick.intersectObjects(p.letters.map((l) => l.g), true)[0]; return hit ? hit.object.userData.letter : null;
 };
@@ -438,6 +433,6 @@ export const debug = { goTo, stop, jump(s) { goTo(s, false); S = want = stop(); 
 
 measure(); resize(); S = stop(); captions(S); draw(S);
 root.classList.add("ready");
-const id = location.hash && document.querySelector(`.ruler a[href="${CSS.escape(location.hash).replace("\\#", "#")}"]`);
+const id = location.hash && document.querySelector(`.chap a[href="${CSS.escape(location.hash).replace("\\#", "#")}"]`);
 if (id) { goTo(+id.dataset.go, false); S = stop(); }
 wake();

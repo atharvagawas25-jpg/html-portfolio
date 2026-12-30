@@ -5,7 +5,7 @@ from fontTools.ttLib import TTFont
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 
 root = pathlib.Path(__file__).resolve().parent.parent
-font = TTFont(root / "fonts/sofia-xc-900.woff2")
+font = TTFont(root / "fonts/big-shoulders-900.woff2")
 glyphs, cmap = font.getGlyphSet(), font.getBestCmap()
 
 def contours(ch):
@@ -33,7 +33,7 @@ def contours(ch):
 
 area = lambda p: sum(p[i-1][0]*p[i][1] - p[i][0]*p[i-1][1] for i in range(len(p))) / 2
 data = {}
-for ch in "ATHRVGWSYELO":
+for ch in "ATHRVGWSNKYOU":
     cs = contours(ch)
     xs = [x for c in cs for x, _ in c]; ys = [y for c in cs for _, y in c]
     x0, y0, w, h = min(xs), min(ys), max(xs)-min(xs), max(ys)-min(ys)
