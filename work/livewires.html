@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Livewires | Atharva Gawas</title>
+<meta name="description" content="How Atharva Gawas built the Livewires website, its API and its admin dashboard.">
+<meta name="theme-color" content="#f7c600">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../fonts/sofia-xc-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/site.css">
+<link rel="stylesheet" href="../css/work.css">
+</head>
+<body class="work lw">
+<a class="skip" href="#content">Skip to the project</a>
+<header class="bar"><a href="../index.html#livewires">Back to the desk</a><a href="mailto:atharvagawas25@gmail.com">Say hello</a></header>
+<main id="content">
+<section class="intro"><h1>Livewires</h1><p class="lead">A website for a media institute and foundation in Mumbai, and the office behind it.</p>
+<p class="go"><a class="btn" href="https://livewiresmedia.org.in">Visit livewiresmedia.org.in</a></p></section>
+<figure class="wide"><img src="../assets/work/livewires-home.webp" width="1440" height="900" alt="Livewires home page: Media education and creative opportunity."></figure>
+<section class="row"><h2>One name, two organisations.</h2><div><p>Livewires is a media institute that teaches eight courses, from filmmaking to makeup. It is also a foundation that works on skills and livelihoods. Visitors needed to tell them apart without feeling they had landed on two different sites.</p>
+<p>So the home page introduces both, then lets the courses do the talking. Each of the eight has its own page and its own way to enquire.</p></div></section>
+<section class="pair"><figure class=""><img src="../assets/work/livewires-courses.webp" width="1440" height="900" loading="lazy" alt="Livewires courses page showing filmmaking, photography, videography and editing."><figcaption>Courses</figcaption></figure><figure class="phone"><img src="../assets/work/livewires-mobile.webp" width="640" height="1385" loading="lazy" alt="Livewires home page on a phone."><figcaption>The same page on a phone</figcaption></figure></section>
+<section class="row ink"><h2>Then somebody enquires.</h2><div><p>The form checks the details and sends them to an API I built with Express and PostgreSQL. From there the enquiry shows up in the admin dashboard.</p>
+<p>The team can search and filter, move someone from new to contacted to enrolled, leave notes, set a follow-up date, and export everything as a CSV file.</p></div></section>
+<section class="stack ink"><figure class=""><img src="../assets/work/livewires-dashboard.webp" width="1440" height="900" loading="lazy" alt="Livewires admin dashboard: totals, enquiries by status, enquiries by course and the latest enquiries."><figcaption>The dashboard. The people shown are made up for this picture.</figcaption></figure><figure class=""><img src="../assets/work/livewires-enquiries.webp" width="1440" height="900" loading="lazy" alt="Livewires enquiries list with search, status, course and date filters."><figcaption>The enquiries list, again with sample people.</figcaption></figure></section>
+<section class="row"><h2>The parts nobody sees.</h2><ul><li>Passwords are hashed with Argon2id, and repeated failed logins are locked out.</li><li>The public form is rate limited, so one visitor can’t flood the inbox.</li><li>An audit log records admin activity.</li><li>The database is backed up every night, encrypted.</li><li>Tests cover enquiries, login, the dashboard and the CSV export.</li></ul></section>
+<section class="row facts"><h2>Built with</h2><p>React, Vite, React Router, Node.js, Express and PostgreSQL. The website runs on Cloudflare Pages, the API on Render and the database on Neon.</p></section>
+</main>
+<footer class="next"><p>Next on the desk</p><a href="sheetal-empire.html">Sheetal Empire</a></footer>
+</body>
+</html>

@@ -1,21 +1,120 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-    <head>
-  <meta charset="UTF-8">
-  <title>Atharva's Portfolio</title>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atharva Gawas. I turn ideas into working software.</title>
+<meta name="description" content="Atharva Gawas builds digital products, explores AI and develops full-stack applications. A portfolio you walk around: Livewires, Sheetal Empire Entertainment, GeoPilot and hackathon projects.">
+<meta property="og:title" content="Atharva Gawas">
+<meta property="og:description" content="I turn ideas into working software.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/work/poster.webp">
+<meta name="theme-color" content="#0d5f48">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/sofia-xc-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/familjen.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<script>
+/* The page below is complete on its own. The 3D desk is added only where it will work and is welcome. */
+(function(){
+  var r=document.documentElement,keep=null,gl=false;
+  try{keep=localStorage.getItem("read")}catch(e){}
+  try{gl=!!document.createElement("canvas").getContext("webgl2")}catch(e){}
+  var calm=matchMedia("(prefers-reduced-motion: reduce)").matches||(navigator.connection&&navigator.connection.saveData);
+  window.canWalk=gl;r.classList.add("js");
+  if(gl&&keep!=="flat"&&(!calm||keep==="walk"))r.classList.add("stage","poster");
+})();
+</script>
 </head>
 <body>
-  <h1>Atharva Gawas's Portfolio</h1>
-  <h2>I'm a Web Developer</h2>
-  <hr />
-  <h3><a href="./public/movie-ranking.html">Movie Ranking Project</a></h3>
-  <img src="./assets/images/image.png" height="200" alt="movie ranking project preview"/>
-  <h3><a href="./public/birthday-invite.html">Birthday Invite Project</a></h3>
-  <img src="./assets/images/image copy.png" height="200" alt="birthday invite project preview"/>
-  <hr />
-  <a href=" ./public/about.html">About Me</a><br />
-  <a href=" ./public/contact.html">Contact Me</a>
-</body>   
+<a class="skip" href="#contact" data-go="11.5">Skip to contact</a>
+<canvas id="stage" role="img" aria-label="A modelling desk in 3D. The name Atharva Gawas is cut from pink foam and stands on a green cutting mat, with each project built beside it."></canvas>
 
+<header class="top">
+  <p class="line">I turn ideas into working software.</p>
+  <p class="hint">Scroll to see what’s behind it.</p>
+  <button type="button" id="mode" hidden>Read it flat</button>
+</header>
 
+<main>
+<section data-a="0" data-b="1" id="start" class="s-start">
+  <picture class="fig poster-img"><source media="(max-aspect-ratio: 1/1)" srcset="assets/work/poster-tall.webp"><img src="assets/work/poster.webp" width="1600" height="1000" alt="The name Atharva Gawas in tall pink foam letters on a green cutting mat. One A is made from two pencils and a ruler." fetchpriority="high"></picture>
+  <h1 class="sr">Atharva Gawas</h1>
+  <div class="say" data-in=".5 1.18"><h2>It only lines up from one spot.</h2><p>Good software is like that. It looks simple from the front. Come and see what’s holding it up.</p></div>
+</section>
+
+<section data-a="1" data-b="2" id="me" class="s-me">
+  <div class="say" data-in="1.42 2.1"><h2>Hi, I’m Atharva.</h2><p>I build digital products, explore AI, develop full-stack applications and turn ideas into working software. I’m a computer science student in Mumbai.</p></div>
+</section>
+
+<section data-a="2" data-b="3" id="livewires" class="s-lw">
+  <div class="say" data-in="2.5 3.06"><h2>Livewires, from the front.</h2><p>A website for a media institute and foundation in Mumbai, with eight courses, a gallery, placements and an enquiry form.</p></div>
+  <img class="fig" src="assets/work/livewires-home.webp" width="1440" height="900" loading="lazy" alt="Livewires home page with the headline Media education and creative opportunity.">
+</section>
+<section data-a="3" data-b="4" class="s-lwb">
+  <div class="say" data-in="3.42 4.12"><h2>And from the back.</h2><p>Enquiries land in an admin dashboard, where the team can search, follow up and export them. I built the API and database under it too.</p><p class="go"><a class="btn" href="work/livewires.html">See how Livewires works</a></p></div>
+  <img class="fig" src="assets/work/livewires-dashboard.webp" width="1440" height="900" loading="lazy" alt="Livewires admin dashboard with sample enquiries grouped by status and course.">
+</section>
+
+<section data-a="4" data-b="5.5" id="sheetal" class="s-se">
+  <div class="say" data-in="4.42 5.5"><h2>A film company gets the big screen.</h2><p>Sheetal Empire Entertainment makes film and video. Keep scrolling and its website plays on the screen. The company edits it from its own dashboard.</p><p class="go"><a class="btn" href="work/sheetal-empire.html">See the Sheetal Empire build</a></p></div>
+  <img class="fig" src="assets/work/sheetal-home.webp" width="1440" height="864" loading="lazy" alt="Sheetal Empire Entertainment home page: a film crew at work in black and white, with the headline Stories worth staying up for.">
+</section>
+
+<section data-a="5.5" data-b="6.5" id="geopilot" class="s-geo">
+  <div class="say" data-in="5.72 6.56"><h2>GeoPilot reads the ground.</h2><p>An AI-powered geospatial intelligence platform. What you see here is a foam model of the idea, not a screenshot of the product.</p></div>
+  <img class="fig" src="assets/work/geopilot-model.webp" width="900" height="700" loading="lazy" alt="A layered foam landscape on a board. A small cardboard satellite is scanning it, turning white contours into blue, green, yellow and pink.">
+</section>
+
+<section data-a="6.5" data-b="7.4" id="experiments" class="s-uf">
+  <div class="say" data-in="6.7 7.44"><h2>Unfold opens up official letters.</h2><p>Made for the AccessHack hackathon. Give it a pension notice or a bill, and it says what to do and by when, in English, Hindi or Marathi.</p><p class="go"><a class="btn" href="work/experiments.html#unfold">More about Unfold</a></p></div>
+  <img class="fig" src="assets/work/unfold-simple.webp" width="1000" height="1359" loading="lazy" alt="Unfold turning a sample pension letter into three plain next steps with a deadline.">
+</section>
+<section data-a="7.4" data-b="8.25" class="s-ll">
+  <div class="say" data-in="7.6 8.28"><h2>LogicLoop comes round every day.</h2><p>Five short coding puzzles unlock daily, the same five for everyone. Sundays bring a bigger one.</p><p class="go"><a class="btn" href="work/experiments.html#logicloop">More about LogicLoop</a></p></div>
+  <img class="fig" src="assets/work/logicloop.webp" width="1440" height="900" loading="lazy" alt="LogicLoop home page with the headline Your daily dose of developer brainpower.">
+</section>
+<section data-a="8.25" data-b="9.1" class="s-sq">
+  <div class="say" data-in="8.44 9.14"><h2>SatQuery spots what changed.</h2><p>A hackathon team project. Ask a question about satellite images in plain words, and it shows the answer with the steps behind it.</p><p class="go"><a class="btn" href="work/experiments.html#satquery">More about SatQuery</a></p></div>
+  <img class="fig" src="assets/work/satquery.webp" width="1440" height="900" loading="lazy" alt="SatQuery comparing two sample images of a flood and listing each step it took.">
+</section>
+
+<section data-a="9.1" data-b="10" id="first" class="s-first">
+  <div class="say" data-in="9.3 10.02"><h2>It all started here.</h2><p>My first website, from January 2026. Plain HTML, three favourite films and a birthday invite. I never took it down.</p><p class="go"><a class="btn" href="first-site.html">Open my first website</a></p></div>
+  <img class="fig" src="assets/work/first-site.webp" width="1440" height="733" loading="lazy" alt="Atharva’s first web page: plain black text, blue links and two small pictures on white.">
+</section>
+
+<section data-a="10" data-b="12" id="contact" class="s-end">
+  <div class="say end" data-in="10.97 13"><h2>Say hello.</h2><p>Got an idea that should be working software? Tell me about it.</p>
+  <p class="links"><a class="btn" href="mailto:atharvagawas25@gmail.com">atharvagawas25@gmail.com</a> <a class="btn" href="https://github.com/atharvagawas25-jpg">GitHub</a> <a class="btn" href="#start" data-go="0">Back to the front</a></p></div>
+</section>
+</main>
+
+<nav class="ruler" aria-label="Stops on the desk">
+  <i aria-hidden="true"></i>
+  <a href="#start" data-go="0" data-from="-1">Front</a>
+  <a href="#me" data-go="1.9" data-from="1.3">Me</a>
+  <a href="#livewires" data-go="2.85" data-from="2.4">Livewires</a>
+  <a href="#sheetal" data-go="4.75" data-from="4.2">Sheetal Empire</a>
+  <a href="#geopilot" data-go="6.2" data-from="5.6">GeoPilot</a>
+  <a href="#experiments" data-go="7.25" data-from="6.6">Experiments</a>
+  <a href="#first" data-go="9.8" data-from="9.25">First site</a>
+  <a href="#contact" data-go="11.5" data-from="10.3">Contact</a>
+</nav>
+
+<script type="module">
+const root=document.documentElement,btn=document.getElementById("mode");let stage=null;
+const label=()=>btn.textContent=root.classList.contains("stage")?"Read it flat":"Walk the desk";
+const save=v=>{try{localStorage.setItem("read",v)}catch{}};
+async function walk(){
+  root.classList.add("stage","poster");label();
+  try{if(!stage)stage=await import("./js/stage.js");else stage.setLive(true)}
+  catch(e){console.error(e);window.canWalk=false;btn.hidden=true;window.readFlat()}
+}
+window.readFlat=()=>{root.classList.remove("stage","poster","pink","night","ready");stage?.setLive(false);label()};
+btn.hidden=!window.canWalk;label();
+btn.onclick=()=>{const flat=root.classList.contains("stage");save(flat?"flat":"walk");scrollTo(0,0);flat?window.readFlat():walk().then(()=>root.classList.add("ready"))};
+if(root.classList.contains("stage"))walk();
+</script>
+</body>
 </html>
