@@ -26,6 +26,10 @@ Then open http://localhost:4100. Opening `index.html` straight from disk won't l
 | `tools/` | How `js/glyphs.js` and `js/lib/three.min.js` were made |
 | `first-site.html`, `public/`, `assets/images/` | My first website, kept as it was |
 
+## Domain
+
+The site is set up for https://atharvagawas.com on GitHub Pages. `CNAME` holds the domain, and each page names its own address in its `<head>`. DNS is managed where the domain was bought.
+
 ## Changing things
 
 - **Words:** edit the `.say` blocks in `index.html`. `data-in` is the stretch of the walk where a caption shows.
