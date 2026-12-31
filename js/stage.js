@@ -111,7 +111,7 @@ function poster({ x, layout, depth }) {
           if (part.top) { s.position.set(sx, base.y - .4, base.z); s.scale.y = 50; } else { s.position.set(sx, 0, base.z - .35); s.scale.y = Math.max(.3, base.y + 2.4); }
           return s;
         });
-        letters.push({ g, sticks, hang: part.top, rx: 0, vx: 0, rz: 0, vz: 0 });
+        letters.push({ g, sticks, y: base.y, hang: part.top, rx: 0, vx: 0, rz: 0, vz: 0 });
       });
     }
     // the portrait stands between the two rows
@@ -125,19 +125,23 @@ function poster({ x, layout, depth }) {
   posters.push(p); return p;
 }
 const far = [1.22, 1.62, 1.36, 1.5, 1.28, 1.7, 1.4], near = [.9, .68, .82, .74, .92];
-const px2 = (n) => 2 * n / innerHeight;
+const px2 = (n) => 2 * n / H;
+// the canvas is taller than what a phone shows while its address bar is open, so letters stand clear of that and the chapter links
+const foot = () => -1 + px2(H - Math.min(H, innerHeight) + document.querySelector(".chap").offsetHeight + 7);
+// on phones the name takes three rows and fills the screen, with the portrait in front of the second
+const tallRows = (rows, from, to, gap = .022) => { const h = (to - from + gap) / rows.length; return rows.map((w, i) => ({ w, top: 1, x0: -.955, x1: .955, y1: to - i * h, y0: to - (i + 1) * h + gap })); };
 const front = poster({
   x: 0, depth: (top, i) => top ? far[i % 7] : near[i % 5],
   layout: (a) => a < 1.05
-    ? { words: [{ w: "ATHARVA", top: 1, x0: -.95, x1: .95, y0: .5, y1: 1 - px2(62) }, { w: "GAWAS", x0: -.95, x1: .95, y0: -.975, y1: -.5 }], man: { size: Math.min(1.52, 1.86 * a * 1.5), y0: -1.02, x: 0 } }
-    : { words: [{ w: "ATH", top: 1, x0: -.98, x1: -.44 / a, y0: .03, y1: 1 - px2(58) }, { w: "ARVA", top: 1, x0: .42 / a, x1: .98, y0: .03, y1: 1 - px2(58) }, { w: "GAW", x0: -.98, x1: -.5 / a, y0: -.965, y1: -.02 }, { w: "AS", x0: .58 / a, x1: .98, y0: -.965, y1: -.02 }], man: { size: 1.62, y0: -1.02, x: 0 } },
+    ? { words: [...tallRows(["ATH", "ARVA"], foot() * .75 + .68, 1 - px2(58)), { w: "GAWAS", x0: -.955, x1: .955, y0: foot(), y1: foot() + .36 }], man: { size: 1.24, y0: foot() - .22, x: 0 } }
+    : { words: [{ w: "ATH", top: 1, x0: -.98, x1: -.44 / a, y0: .03, y1: 1 - px2(58) }, { w: "ARVA", top: 1, x0: .42 / a, x1: .98, y0: .03, y1: 1 - px2(58) }, { w: "GAW", x0: -.98, x1: -.5 / a, y0: foot(), y1: -.02 }, { w: "AS", x0: .58 / a, x1: .98, y0: foot(), y1: -.02 }], man: { size: 1.62, y0: -1.02, x: 0 } },
 });
 const END = 430;
 const back = poster({
   x: END, depth: (top, i) => top ? far[i % 7] : near[(i + 1) % 5],
   layout: (a) => a < 1.05
-    ? { words: [{ w: "THANK", top: 1, x0: -.95, x1: .95, y0: .54, y1: 1 - px2(62) }, { w: "YOU", top: 1, x0: -.95, x1: .95, y0: .1, y1: .52 }], man: { size: Math.min(1.3, 1.86 * a * 1.3), y0: -1.02, x: 0 } }
-    : { words: [{ w: "THANK", top: 1, x0: -.98, x1: .98, y0: .03, y1: 1 - px2(58) }, { w: "YO", x0: -.98, x1: -.5 / a, y0: -.965, y1: -.02 }, { w: "U", x0: .58 / a, x1: .98, y0: -.965, y1: -.02 }], man: { size: 1.62, y0: -1.02, x: 0 } },
+    ? { words: tallRows(["THANK", "YOU"], foot() * .75 + .67, 1 - px2(58)), man: { size: 1.3, y0: foot() - .22, x: 0 } }
+    : { words: [{ w: "THANK", top: 1, x0: -.98, x1: .98, y0: .03, y1: 1 - px2(58) }, { w: "YO", x0: -.98, x1: -.5 / a, y0: foot(), y1: -.02 }, { w: "U", x0: .58 / a, x1: .98, y0: foot(), y1: -.02 }], man: { size: 1.62, y0: -1.02, x: 0 } },
 });
 const setBack = backdrop(END);
 
@@ -294,27 +298,27 @@ const hang = (tall) => hung.forEach((g, i) => tall ? g.position.set(i === 4 ? 0 
 const P = Math.PI, HERO = { t: [0, EYE, 0], az: 0, el: 0, hero: 1 };
 const keys = [
   { s: 0, ...HERO }, { s: .06, ...HERO },
-  { s: .62, t: [0, 6, -2], az: .8, el: .14, w: 26, wt: 15, h: 13.5, free: 1 }, { s: 1, t: [0, 6, -3], az: 1, el: .12, w: 27, wt: 16, h: 14, free: 1 },
-  { s: 1.55, t: [0, 7, -13], az: 2.9, el: .03, w: 18, wt: 17.5, h: 14.6 }, { s: 1.95, t: [0, 7, -13], az: 3.1, el: .02, w: 18, wt: 17.5, h: 14.6 },
+  { s: .62, t: [0, 6, -2], az: .8, el: .14, w: 26, wt: 12.5, h: 13.5, free: 1 }, { s: 1, t: [0, 6, -3], az: 1, el: .12, w: 27, wt: 13, h: 14, free: 1 },
+  { s: 1.55, t: [0, 7, -13], az: 2.9, el: .03, w: 18, wt: 15, h: 14.6 }, { s: 1.95, t: [0, 7, -13], az: 3.1, el: .02, w: 18, wt: 15, h: 14.6 },
   { s: 2.3, t: [0, 6.5, -4], az: 3.2, el: .04, w: 21, wt: 14, h: 14 }, { s: 2.6, t: [0, 6.5, -3], az: 3.28, el: .05, w: 21, wt: 14, h: 14 },
-  { s: 3, t: [61.8, 6, 0], az: P + .12, el: .03, w: 23.5, h: 11.5 }, { s: 3.2, t: [61.8, 6, 0], az: P - .1, el: .03, w: 23.5, h: 11.5 },
+  { s: 3, t: [61.8, 6, 0], tt: [63.6, 6, 0], az: P + .12, el: .03, w: 23.5, wt: 14.6, h: 11.5 }, { s: 3.2, t: [61.8, 6, 0], tt: [63.6, 6, 0], az: P - .1, el: .03, w: 23.5, wt: 14.6, h: 11.5 },
   { s: 3.42, t: [64, 6.5, 0], az: P / 2, el: .22, w: 18, h: 13 },
-  { s: 3.68, t: [64, 6, 1], az: .16, el: .06, w: 18, h: 12 }, { s: 4, t: [64, 6, 1], az: -.06, el: .05, w: 18, h: 12 },
-  { s: 4.5, t: [108, 6.4, -2], az: .12, el: .07, w: 25, h: 14 }, { s: 5.3, t: [108, 6.8, -4], az: -.05, el: .04, w: 21, h: 13 },
-  { s: 5.85, t: [138, 4.9, 0], az: -.3, el: .06, w: 25, wt: 24, h: 14.6 }, { s: 6.4, t: [138, 4.9, 0], az: .05, el: .04, w: 25, wt: 24, h: 14.6 },
-  { s: 6.75, t: [172, 1.2, 0], az: -.45, el: .5, w: 23, h: 13.2 }, { s: 7.4, t: [172, .8, 0], az: .06, el: 1, w: 20.5, h: 14 },
-  { s: 7.8, t: [216, 6.6, 0], az: .3, el: .03, w: 12, h: 14.4 }, { s: 8.3, t: [216, 6.6, 0], az: .05, el: .02, w: 12, h: 14.4 },
-  { s: 8.7, t: [244, 5.2, 0], az: -.32, el: .05, w: 18, h: 11 }, { s: 9.15, t: [244, 5.2, 0], az: -.08, el: .04, w: 18, h: 11 },
-  { s: 9.55, t: [275, 5.2, 0], az: .3, el: .06, w: 16.5, h: 11 }, { s: 10, t: [275, 5.2, 0], az: .06, el: .04, w: 16.5, h: 11 },
-  { s: 10.4, t: [307, 7.2, 1], tt: [307, 9.6, 1], az: -.3, el: .02, w: 39, wt: 14.6, h: 14, ht: 20 }, { s: 10.9, t: [307, 7.2, 1], tt: [307, 9.6, 1], az: .08, el: .01, w: 38, wt: 14.6, h: 14, ht: 20 },
-  { s: 11.4, t: [END, 6, -2], az: -.8, el: .12, w: 28, wt: 15, h: 15, free: 1 },
+  { s: 3.68, t: [64, 6, 1], az: .16, el: .06, w: 18, wt: 15, h: 12 }, { s: 4, t: [64, 6, 1], az: -.06, el: .05, w: 18, wt: 15, h: 12 },
+  { s: 4.5, t: [108, 6.4, -2], az: .12, el: .07, w: 25, wt: 18, h: 14 }, { s: 5.3, t: [108, 6.8, -4], az: -.05, el: .04, w: 21, wt: 16.5, h: 13 },
+  { s: 5.85, t: [138, 4.9, 0], tt: [136.6, 5.4, 0], az: -.3, el: .06, w: 25, wt: 17, h: 14.6 }, { s: 6.4, t: [138, 4.9, 0], tt: [140.6, 5.2, 0], az: .05, el: .04, w: 25, wt: 14.2, h: 14.6 },
+  { s: 6.75, t: [172, 1.2, 0], az: -.45, el: .5, w: 23, wt: 16, h: 13.2 }, { s: 7.4, t: [172, .8, 0], az: .06, el: .95, w: 20.5, wt: 13.4, h: 14 },
+  { s: 7.8, t: [216, 6.6, 0], az: .3, el: .03, w: 12, wt: 8.9, h: 14.4 }, { s: 8.3, t: [216, 6.6, 0], az: .05, el: .02, w: 12, wt: 8.9, h: 14.4 },
+  { s: 8.7, t: [244, 5.2, 0], az: -.32, el: .05, w: 18, wt: 14, h: 11 }, { s: 9.15, t: [244, 5.2, 0], az: -.08, el: .04, w: 18, wt: 14, h: 11 },
+  { s: 9.55, t: [275, 5.2, 0], az: .3, el: .06, w: 16.5, wt: 14, h: 11 }, { s: 10, t: [275, 5.2, 0], az: .06, el: .04, w: 16.5, wt: 14, h: 11 },
+  { s: 10.4, t: [307, 7.2, 1], tt: [307, 9, 1], az: -.3, el: .02, w: 39, wt: 13.6, h: 14, ht: 21.5 }, { s: 10.9, t: [307, 7.2, 1], tt: [307, 9, 1], az: .08, el: .01, w: 38, wt: 13.6, h: 14, ht: 21.5 },
+  { s: 11.4, t: [END, 6, -2], az: -.8, el: .12, w: 28, wt: 12.5, h: 15, free: 1 },
   { s: 11.95, ...HERO, t: [END, EYE, 0] }, { s: 13, ...HERO, t: [END, EYE, 0] },
 ];
 let W = 1, H = 1, aspect = 1;
 const solve = (k) => {
   if (k.hero) return { ...k, d: D0, ox: 0, oy: 0 };
-  const tall = aspect < 1.05, w = tall && k.wt || k.w, h = tall && k.ht || k.h, fy = k.free ? .8 : tall ? .56 : .6;
-  return { ...k, t: tall && k.tt || k.t, d: Math.max(w / (2 * TAN * aspect * (tall ? .94 : .84)), h / (2 * TAN * fy)), ox: 0, oy: k.free ? .01 : tall ? -.1 : -.095 };
+  const tall = aspect < 1.05, w = tall && k.wt || k.w, h = tall && k.ht || k.h, fy = k.free ? .8 : tall ? .54 : .6;
+  return { ...k, t: tall && k.tt || k.t, d: Math.max(w / (2 * TAN * aspect * (tall ? .94 : .84)), h / (2 * TAN * fy)), ox: 0, oy: k.free ? .01 : tall ? -.13 : -.095 };
 };
 let path = [];
 const view = { t: new T.Vector3() };
@@ -369,6 +373,9 @@ function draw(s) {
   wall.visible = s > .7 && s < 3.1; wall.position.y = ease(1.95, 2.35, s) * 19;
   const show = [ease(.02, .16, s), 1 - ease(11.86, 11.95, s)];
   [front, back].forEach((q, i) => q.letters.forEach((l) => l.sticks.forEach((k) => { k.scale.x = k.scale.z = Math.max(.001, show[i]); k.visible = show[i] > .01; })));
+  // on phones the hanging letters rise out of the way while the wall is read
+  const up = aspect < 1.05 ? ease(1.15, 1.5, s) * (1 - ease(1.98, 2.35, s)) * 16 : 0;
+  for (const l of front.letters) if (l.hang) { l.g.position.y = l.y + up; for (const k of l.sticks) k.position.y = l.y - .4 + up; }
   manMat.color.setScalar(mix(.55, 1, lit));
   moveSlips(s); movePassages(s);
   if (filmMat.map) filmMat.map.offset.y = mix(1 - filmMat.map.repeat.y, 0, ease(4.55, 5.5, s) * .92);
@@ -406,7 +413,7 @@ function resize() {
   if (w === sizeW && h === sizeH) return wake();
   sizeW = W = w; sizeH = H = h; aspect = w / h;
   renderer.setPixelRatio(Math.min(devicePixelRatio, w < 700 ? 2 : 1.75)); renderer.setSize(w, h, false);
-  cam.aspect = aspect; path = keys.map(solve); hang(aspect < 1.05); posters.forEach((p) => p.build(aspect)); wake();
+  cam.aspect = aspect; path = keys.map(solve); hang(aspect < 1.05); if (aspect < 1.05) { phone.position.set(-5.4, 0, -4.6); phone.scale.setScalar(1.12); } else { phone.position.set(-10, 0, -5); phone.scale.setScalar(1); } posters.forEach((p) => p.build(aspect)); wake();
 }
 const pick = new T.Raycaster(), pt = new T.Vector2(); let over = null;
 const letterAt = (e) => {
