@@ -46,4 +46,5 @@ Project pages in `work/` are plain HTML and hold the detail.
 
 - Nothing on the site is claimed that the project repositories or the résumé do not show. No client results, awards or numbers.
 - The phone number on the résumé is left off the site.
+- No code or repository links for Livewires, Sheetal Empire, Delulu, GeoPilot or SatQuery. Their code is private; words and pictures are fine.
 - Admin screenshots use sample people. SatQuery and Delulu are credited as team projects. Delulu’s screenshots and recording come from the real app and models, with a made-up document.
