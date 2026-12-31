@@ -67,12 +67,13 @@ html:not(.stage) .chap{position:static}
 .stage .chap{position:fixed;left:0;right:0}
 .stage .chap a[aria-current]{background:var(--foam)}
 @media(max-width:899px),(max-aspect-ratio:9/10){
-  .stage .say{left:6vw;right:6vw;width:auto;margin:0;bottom:calc(var(--ruler) + 3vh)}.stage .say h2{font-size:clamp(38px,min(10.5vw,6.4vh),84px)}.stage .say p{margin-top:.6em}
+  .stage .say{left:6vw;right:6vw;width:auto;margin:0;bottom:calc(var(--ruler) + 3vh)}.stage .say h2{font-size:clamp(40px,min(13.6vw,7.4vh),104px);line-height:.9}.stage .say p{margin-top:.6em}
   .top{padding:0 5vw;font-size:16px}.stage .hint{display:none}.top button{margin-left:auto;margin-right:-.6em;white-space:nowrap}
   .stage .end .links{gap:8px}.stage .end p:not(.links){display:none}.top{gap:.8em}.top .line{font-size:14px}.top button{margin-right:0;padding-inline:0}.s-start .say p{font-weight:600}
   .stage .chap a{flex:1 1 0;min-width:0;padding-inline:0;font-size:0}.stage .chap a[aria-current]{flex:0 0 auto;padding-inline:.5em;font-size:22px;text-decoration:none}
   .stage .chap a:not([aria-current])::before{content:"";width:7px;height:7px;background:var(--pale);display:block;margin:auto;border-radius:50%}
 }
+@media(max-width:600px) and (max-height:770px){.stage .say{bottom:calc(var(--ruler) + 14px)}.stage .say h2{font-size:clamp(34px,min(11.4vw,6.2vh),60px)}.stage .say p{font-size:15.5px;line-height:1.32}.stage .say .go{margin-top:.6em}.stage .say .btn{font-size:20px}}
 @media(max-height:560px) and (min-aspect-ratio:1/1){.stage .say h2{line-height:.9}.stage .say h2{font-size:42px}.stage .say{bottom:calc(var(--ruler) + 16px);}.stage .say p{font-size:15px;line-height:1.3}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
 @media print{.top button,.chap{display:none}}

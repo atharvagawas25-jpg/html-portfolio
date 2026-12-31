@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Delulu | Atharva Gawas</title>
-<meta name="description" content="Delulu is a private AI workspace that answers questions from your own PDFs and says so when it can’t. A team project with React, Spring Boot, PostgreSQL and local AI models.">
+<meta name="description" content="Delulu is a private AI workspace that answers with quotes from your own PDFs, shows the page, and says so when it can’t. A team project with React, Spring Boot, PostgreSQL and local AI models.">
 <meta property="og:title" content="Delulu | Atharva Gawas">
-<meta property="og:description" content="Delulu is a private AI workspace that answers questions from your own PDFs and says so when it can’t. A team project with React, Spring Boot, PostgreSQL and local AI models.">
+<meta property="og:description" content="Delulu is a private AI workspace that answers with quotes from your own PDFs, shows the page, and says so when it can’t. A team project with React, Spring Boot, PostgreSQL and local AI models.">
 <meta property="og:url" content="https://atharvagawas.com/work/delulu.html">
 <meta property="og:image" content="https://atharvagawas.com/assets/work/poster.webp">
 <meta name="theme-color" content="#f7f7f5">
@@ -20,34 +20,39 @@
 <a class="skip" href="#content">Skip to the project</a>
 <header class="bar"><a href="../index.html#delulu">Back to the set</a><a href="mailto:atharvagawas25@gmail.com">Say hello</a></header>
 <main id="content">
-<section class="intro"><h1>Delulu</h1><p class="lead">A private place to ask questions about your own PDFs. It answers from the files, or tells you it can’t.</p>
+<section class="intro"><h1>Delulu</h1><p class="lead">A private place to ask questions about your own PDFs. It quotes the file and gives the page, or tells you it can’t.</p>
 <p class="go">A team project. A working prototype that runs on your own computer.</p></section>
-<figure class="wide"><img src="../assets/work/delulu-chat.webp" width="1440" height="1000" alt="Delulu with one sample PDF loaded. It answers when Aarav meets his team, then replies I don’t have that information when asked his favourite food."></figure>
+<figure class="wide"><img src="../assets/work/delulu-chat.webp" width="1440" height="1000" alt="Delulu with one sample PDF loaded. It quotes when and where Aarav meets his team and cites page 1, then says the documents don’t provide enough information when asked his favourite food."></figure>
 
 <section class="row"><h2>You know it’s in a PDF somewhere.</h2><div><p>Finding one detail means opening files and reading them again. A general chatbot is quicker, but it hasn’t read your files, and it may fill the gap with a guess.</p>
-<p>Our approach was to look first and answer second. Delulu finds the passages that match your question, hands only those to a language model, and tells it to use nothing else.</p></div></section>
+<p>Our approach was to look first and answer second. Delulu finds the passages that match your question, asks a language model which sentences answer it, and shows you those sentences word for word.</p></div></section>
 
-<section class="row ink"><h2>One question it can answer. One it can’t.</h2><div><p>The sample document says where Aarav meets his team. It never mentions his favourite food. Delulu gets the first one right and declines the second.</p>
-<p>That’s an instruction to the model, not a guarantee. A small model can still get things wrong.</p></div></section>
+<section class="row ink"><h2>One question it can answer. One it can’t.</h2><div><p>The sample document says where Aarav meets his team. It never mentions his favourite food. Delulu quotes the first, with the page, and declines the second.</p>
+<p>It also quotes a line nobody needed. The words always come from your files, but a small model still picks them, and it can pick badly.</p></div></section>
 <section class="stack ink"><figure><video controls muted playsinline preload="none" width="1440" height="1000" poster="../assets/work/delulu-chat.webp" aria-describedby="demo-says"><source src="../assets/work/delulu-demo.mp4" type="video/mp4"></video><figcaption id="demo-says">Recorded from the real app with a made-up document. No sound. A PDF is uploaded, then two questions are asked. The wait for the first answer is sped up four times.</figcaption></figure></section>
 
 <section class="row"><h2>How it works</h2><p>Two trips through the same system: one when you add a file, one each time you ask. The language models run locally through Ollama, so the documents aren’t sent to an AI company.</p></section>
 <section class="flows">
   <div><h3>You add a PDF</h3><ol>
     <li><b>Read</b>PDFBox pulls the text out of the file.</li>
-    <li><b>Cut</b>The text is split into 900-character pieces. Each overlaps the last by 150, so a sentence on the edge isn’t lost.</li>
+    <li><b>Cut</b>Each page is split into pieces of up to 900 characters, between sentences where it can. Every piece remembers its page.</li>
     <li><b>Measure</b>nomic-embed-text turns each piece into numbers that stand for its meaning.</li>
     <li><b>Lock</b>The text and the numbers are encrypted, then saved in PostgreSQL.</li></ol></div>
   <div><h3>You ask a question</h3><ol>
     <li><b>Check</b>Spring Security checks who is asking. Only that person’s files are searched.</li>
-    <li><b>Match</b>The question becomes numbers too, and is compared with every piece.</li>
-    <li><b>Answer</b>The five closest pieces, and a short preview of each file, go to llama3.2 with the question.</li>
+    <li><b>Match</b>The question becomes numbers too, and is compared with every piece. If nothing comes close, it stops here and says so.</li>
+    <li><b>Point</b>llama3.2 reads up to five of the closest pieces and returns only the numbers of the sentences that answer.</li>
+    <li><b>Quote</b>The server checks those numbers, copies the sentences and adds the file and page. No usable sentence means a fixed reply.</li>
     <li><b>Keep</b>Question and answer are encrypted and saved to the conversation.</li></ol></div>
 </section>
 
-<section class="row ink"><h2>What the database sees.</h2><div><p>File names, document text, chat titles and messages are encrypted with AES-256-GCM before they are saved. Someone who copied the database without the key would get this.</p>
+<section class="row"><h2>Telling a model not to guess wasn’t enough.</h2><div><p>At first, the only rule was a line in the prompt: use these passages and nothing else. We asked for the capital of France, with no such fact in the files, and it said Paris.</p>
+<p>So the model lost the job of writing answers. It points at sentences and the server does the rest. If two files disagree on a figure, it can show both. If only half a question is covered, it says so.</p>
+<p>In 32 test questions on four made-up PDFs, no outside facts got through. One question it could have answered was refused.</p></div></section>
+
+<section class="row ink"><h2>What the database sees.</h2><div><p>File names, document text, notes, chat titles and messages are encrypted with AES-256-GCM before they are saved. Someone who copied the database without the key would get this.</p>
 <p>The key lives outside the code, and the server won’t start without one.</p></div></section>
-<section class="stack ink"><dl class="cipher"><div><dt>What you see</dt><dd>I don't have that information.</dd></div><div><dt>What is stored</dt><dd><code>ENC[v1]:YFI7h6Lj8WR+C+plnip1uV6/CiCYCTMSgUDarSyvV5YesYnAMeJqmZa5Zs6A5QraqSG/6E2Y53c33A==</code></dd></div></dl></section>
+<section class="stack ink"><dl class="cipher"><div><dt>What you see</dt><dd>Your uploaded documents don't provide enough information to answer this question.</dd></div><div><dt>What is stored</dt><dd><code>ENC[v1]:NBjKgwm++rUHUUef3WIFptR6vNkueNWZ3BpZT9/oRgp4wlKE7b+7kjz0ZI9YRx9fh1JhwDey1UKoF2zJ6UurunIZDj9SjNxJzJQt5rrW50LAjcUOZHN+UCokn61XX4KGIBClUg4mKyLh0RXpyQ==</code></dd></div></dl></section>
 
 <section class="row"><h2>The bug that unlocked everything.</h2><div><p>After encryption went in, the app began refusing to load conversations. Its own safety check had found unencrypted titles in the database.</p>
 <p>To show you a title, the server decrypts it in memory. A Spring Boot default called open-in-view kept that title connected to the database for the whole request, so the next save quietly wrote the readable version back.</p>
@@ -56,15 +61,15 @@
 <section class="row"><h2>Private and searchable pull in different directions.</h2><div><p>A database can’t rank passages it can’t read. So Delulu loads your encrypted pieces, unlocks them in the server and compares them there.</p>
 <p>That keeps the stored data private and the design simple. The cost is speed: every question checks every piece, so it will slow down as a library grows.</p></div></section>
 
-<section class="row sage"><h2>Around the conversation</h2><ul><li><b>Analyzer.</b> A page for asking about your sources as a whole, such as a summary.</li><li><b>Read-only links.</b> Share one conversation with someone who has no account. Anyone with the link can read it.</li><li><b>Saved conversations.</b> Reopen or delete old chats, and remove a source along with the pieces cut from it.</li><li><b>Voice.</b> Built on the browser’s own speech tools: say “Hey Delulu”, ask, and hear the answer. It depends on the browser and a microphone.</li></ul></section>
+<section class="row sage"><h2>Around the conversation</h2><ul><li><b>Analyzer.</b> A page for asking about your sources as a whole, such as a summary made of quoted sentences.</li><li><b>Personal notes.</b> Save a fact of your own and Delulu can quote it, marked as your note. You can see and delete them all in one place.</li><li><b>Read-only links.</b> Share one conversation with someone who has no account. Anyone with the link can read it.</li><li><b>Saved conversations.</b> Reopen or delete old chats, and remove a source along with the pieces cut from it.</li><li><b>Voice.</b> Built on the browser’s own speech tools: say “Hey Delulu”, ask, and hear the answer. It depends on the browser and a microphone.</li></ul></section>
 <section class="pair even sage"><figure><img src="../assets/work/delulu-analyzer.webp" width="1440" height="1000" loading="lazy" alt="The Analyzer page summarising the sample PDF."><figcaption>The Analyzer, with a summary of the sample file</figcaption></figure><figure><img src="../assets/work/delulu-shared.webp" width="1440" height="900" loading="lazy" alt="A shared conversation marked read only, open without signing in."><figcaption>A shared conversation, opened without an account</figcaption></figure></section>
 
-<section class="row"><h2>What it comes down to</h2><ul><li>Finding the right passage matters as much as the model that reads it.</li><li>“I don’t have that information” is a feature. It has to be designed and tested like one.</li><li>Encryption isn’t finished when the data is locked. Every path back to the database needs checking.</li></ul></section>
+<section class="row"><h2>What it comes down to</h2><ul><li>Finding the right passage matters as much as the model that reads it.</li><li>A prompt is a request. A rule that matters belongs in code.</li><li>“Your documents don’t say” is a feature. It has to be designed and tested like one.</li><li>Encryption isn’t finished when the data is locked. Every path back to the database needs checking.</li></ul></section>
 
 <section class="row"><h2>Where it stands</h2><div><p>Delulu is a prototype. It runs locally and isn’t hosted anywhere, so there is no live link.</p>
-<p>It reads PDFs with real text, not scans. It treats each question on its own, so it won’t follow “and what about the second one?”. It doesn’t show which page an answer came from, and the phone layout still needs its menu.</p>
-<p>Next would be source references, scanned files, follow-up questions and a faster search.</p></div></section>
-<section class="row facts"><h2>Built with</h2><p>React, Vite, Java 17, Spring Boot, Spring AI, Spring Security and PostgreSQL. Sign-in by Supabase. Local models through Ollama: llama3.2 for answers, nomic-embed-text for search.</p></section>
+<p>It reads PDFs with real text, not scans. It treats each question on its own, so it won’t follow “and what about the second one?”. Quoting keeps it honest but stiff: it doesn’t combine facts or do sums. The phone layout still needs its menu.</p>
+<p>Next would be better sentence picking, scanned files, follow-up questions and a faster search.</p></div></section>
+<section class="row facts"><h2>Built with</h2><p>React, Vite, Java 17, Spring Boot, Spring AI, Spring Security and PostgreSQL. Sign-in by Supabase. Local models through Ollama: llama3.2 to pick the sentences, nomic-embed-text for search.</p></section>
 </main>
 <footer class="next"><p>Next</p><a href="geopilot.html">GeoPilot</a></footer>
 </body>

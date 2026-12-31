@@ -48,3 +48,7 @@ Project pages in `work/` are plain HTML and hold the detail.
 - The phone number on the résumé is left off the site.
 - No code or repository links for Livewires, Sheetal Empire, Delulu, GeoPilot or SatQuery. Their code is private; words and pictures are fine.
 - Admin screenshots use sample people. SatQuery and Delulu are credited as team projects. Delulu’s screenshots and recording come from the real app and models, with a made-up document.
+
+## Phones
+
+Tall screens get their own framing, not a shrunken desktop. The name stacks as ATH / ARVA / GAWAS and fills the screen, letters stay clear of the address bar and chapter links, and each project fills the width (`wt` and `tt` in `keys`, `js/stage.js`).
