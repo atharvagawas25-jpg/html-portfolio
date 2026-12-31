@@ -30,7 +30,7 @@ Then open http://localhost:4100. Opening `index.html` straight from disk won't l
 
 - **Words:** edit the `.say` blocks in `index.html`. `data-in` is the stretch of the walk where a caption shows.
 - **A screenshot:** replace the file in `assets/work/` with one of the same shape.
-- **GeoPilot:** shown as a model. When there are screenshots, add them to the `#geopilot` section and give it a page in `work/`.
+- **GeoPilot's map:** the pins on the table are placed by pixel position on `geopilot-map.webp`. A new map picture needs new positions in `js/stage.js`.
 - **The poster:** if the letters, portrait or colours change, take new `poster.webp` and `poster-tall.webp` pictures. They show while the scene loads and in the flat reading.
 
 ## Licences

@@ -232,37 +232,27 @@ const movePassages = (s) => passages.forEach((o, i) => {
   o.rotation.set(-.2 * t, mix(.3, 0, t) + a * .4, a * (i % 2 ? .25 : -.2)); o.visible = t > .002;
 });
 
-/* ---------- GeoPilot: layered contours, scanned ---------- */
+/* ---------- GeoPilot: its real Bandra map on a table, with a pin on every place it ranked ---------- */
 const geo = new T.Group(); geo.position.x = 172; scene.add(geo);
-const N = 256, field = new Uint8Array(N * N * 4), rnd = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = ease(0, 1, x - i), v = ease(0, 1, y - j); return mix(mix(rnd(i, j), rnd(i + 1, j), u), mix(rnd(i, j + 1), rnd(i + 1, j + 1), u), v); };
-for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-  const u = x / N * 3.6, v = y / N * 3.6; let h = noise(u + 3, v + 8) * .62 + noise(u * 2.1 + 9, v * 2.1) * .27 + noise(u * 4.4, v * 4.4 + 5) * .11;
-  h = clamp((h - .24) * 1.75); const i = (y * N + x) * 4; field[i] = field[i + 1] = field[i + 2] = h * 255; field[i + 3] = 255;
-}
-const fieldTex = new T.DataTexture(field, N, N); fieldTex.minFilter = fieldTex.magFilter = T.LinearFilter; fieldTex.needsUpdate = true;
-const GS = 17, LV = 9, SUB = 5, geoU = { f: { value: fieldTex }, scan: { value: 0 } };
-const layerMat = (lv, edge) => new T.ShaderMaterial({ uniforms: { ...geoU, lv: { value: lv / LV }, edge: { value: edge }, stp: { value: 1 / LV } },
-  vertexShader: "varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-  fragmentShader: `uniform sampler2D f;uniform float lv,edge,scan,stp;varying vec2 u;
-  vec3 ramp(float t){vec3 a=vec3(.24,.46,.54),b=vec3(.45,.60,.52),c=vec3(.96,.77,.23),d=vec3(.86,.25,.12);return t<.2?a:t<.5?mix(b,c*.8+b*.2,(t-.2)/.3):t<.75?mix(c,d,(t-.5)/.25):mix(d,vec3(1.),(t-.75)/.3);}
-  void main(){float h=texture2D(f,u).r;if(h<lv)discard;
-  float sh=smoothstep(-.012,.02,texture2D(f,u+vec2(-.016,.014)).r-lv-stp);
-  vec3 c=mix(vec3(.95,.945,.92),ramp(lv+stp*.5),smoothstep(-.004,.004,scan-u.x));
-  c*=mix(1.,.74,sh*(1.-edge));c*=mix(1.,.8,edge);
-  c=mix(c,vec3(1.),.9*(1.-smoothstep(0.,.006,abs(scan-u.x)))*stp*9.);
-  gl_FragColor=vec4(c,1.);
-  }` });
-box(GS + 1.4, .8, GS + 1.4, std(C.ply), 0, .4, 0, geo);
-for (let l = 0; l < LV; l++) for (let s = 0; s < SUB; s++) {
-  const o = new T.Mesh(new T.PlaneGeometry(GS, GS), layerMat(l, s < SUB - 1 ? 1 : 0)); o.rotation.x = -Math.PI / 2; o.position.y = .82 + (l + s / SUB) * .42; geo.add(o);
-}
-const sat = new T.Group(); geo.add(sat);
-box(1.5, 1.5, 1.8, std(C.ply), 0, 0, 0, sat);
-const cell = std("#fff", { map: paint(256, 128, (g, w, h) => { g.fillStyle = "#17478f"; g.fillRect(0, 0, w, h); g.strokeStyle = "#a9c4ea"; g.lineWidth = 5; for (let i = 0; i <= 4; i++) { g.strokeRect(i * 64, 0, 64, 64); g.strokeRect(i * 64, 64, 64, 64); } }) });
-for (const s of [-1, 1]) { box(.3, .14, .14, woodMat, 0, 0, s * 1.1, sat); box(1.3, .08, 3, cell, 0, 0, s * 2.7, sat); }
-box(.02, 30, .02, std("#e9f3ee"), 0, 15.6, 0, sat);
-const ray = new T.Mesh(new T.PlaneGeometry(GS, 7.4), new T.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: .13, side: T.DoubleSide, depthWrite: false })); ray.rotation.y = Math.PI / 2; ray.position.y = 4.5; geo.add(ray);
+const MW = 18, MH = 11.68;
+box(MW + 1, .6, MH + 1, std(C.ply), 0, .5, 0, geo);
+{ const m = face(MW, MH, picture("geopilot-map", 6.8), geo, 0, .82, 0); m.rotation.x = -Math.PI / 2; }
+// positions are read off the screenshot, in its pixels; the first is the starting point
+const spot = (x, y) => [(x / 1611 - .5) * MW, ((y - 607) / 1045 - .5) * MH];
+const START = [878, 1125], PLACES = [[797, 977], [745, 910], [1019, 984], [1047, 1175], [1007, 915], [1133, 962], [708, 850], [618, 952], [616, 1189], [583, 1300], [842, 1389], [1182, 883], [484, 868], [476, 1042], [434, 1214], [558, 1387], [399, 952], [389, 1277], [751, 639], [982, 1572]];
+const pinGeo = new T.CylinderGeometry(.07, .03, 1.5, 8), headGeo = new T.SphereGeometry(.34, 20, 14);
+const pin = ([x, y], m, k) => { const g = new T.Group(), [a, b] = spot(x, y); mesh(pinGeo, wire, g).position.y = .75; mesh(headGeo, m, g).position.y = 1.7; g.position.set(a, .82, b); g.scale.setScalar(k); geo.add(g); return g; };
+const startPin = pin(START, std("#d9381e", { roughness: .4 }), 1.5), pinMat = std("#165c40", { roughness: .4 }), pins = PLACES.map((q) => pin(q, pinMat, 1));
+const walkWay = [START, [797, 977], [757, 918], [745, 910]].map(([x, y]) => spot(x, y)), ways = walkWay.slice(1).map(([x, z], i) => {
+  const [a, b] = walkWay[i], g = new T.BoxGeometry(.16, .08, 1); g.translate(0, 0, .5);
+  const o = mesh(g, std("#11201a"), geo, false); o.position.set(a, .9, b); o.rotation.y = Math.atan2(x - a, z - b); o.userData.l = Math.hypot(x - a, z - b); return o;
+});
+const movePins = (s) => {
+  const drop = (t) => .82 + (1 - t) * (1 - t) * 16;
+  const d = ease(6.62, 6.82, s); startPin.position.y = drop(d); startPin.visible = d > 0;
+  pins.forEach((g, i) => { const t = ease(6.8 + i * .013, 6.96 + i * .013, s); g.position.y = drop(t); g.visible = t > 0; });
+  ways.forEach((o, i) => { const t = clamp((s - 7.2 - i * .07) / .07); o.scale.z = Math.max(.001, t * o.userData.l); o.visible = t > 0; });
+};
 
 /* ---------- experiments ---------- */
 // Unfold: the letter is three panels on two hinges
@@ -312,7 +302,7 @@ const keys = [
   { s: 3.68, t: [64, 6, 1], az: .16, el: .06, w: 18, h: 12 }, { s: 4, t: [64, 6, 1], az: -.06, el: .05, w: 18, h: 12 },
   { s: 4.5, t: [108, 6.4, -2], az: .12, el: .07, w: 25, h: 14 }, { s: 5.3, t: [108, 6.8, -4], az: -.05, el: .04, w: 21, h: 13 },
   { s: 5.85, t: [138, 4.9, 0], az: -.3, el: .06, w: 25, wt: 24, h: 14.6 }, { s: 6.4, t: [138, 4.9, 0], az: .05, el: .04, w: 25, wt: 24, h: 14.6 },
-  { s: 6.75, t: [172, 2, 0], az: -.4, el: .42, w: 24, h: 15 }, { s: 7.4, t: [172, 1.5, 0], az: .12, el: .8, w: 22, h: 17 },
+  { s: 6.75, t: [172, 1.2, 0], az: -.45, el: .5, w: 23, h: 13.2 }, { s: 7.4, t: [172, .8, 0], az: .06, el: 1, w: 20.5, h: 14 },
   { s: 7.8, t: [216, 6.6, 0], az: .3, el: .03, w: 12, h: 14.4 }, { s: 8.3, t: [216, 6.6, 0], az: .05, el: .02, w: 12, h: 14.4 },
   { s: 8.7, t: [244, 5.2, 0], az: -.32, el: .05, w: 18, h: 11 }, { s: 9.15, t: [244, 5.2, 0], az: -.08, el: .04, w: 18, h: 11 },
   { s: 9.55, t: [275, 5.2, 0], az: .3, el: .06, w: 16.5, h: 11 }, { s: 10, t: [275, 5.2, 0], az: .06, el: .04, w: 16.5, h: 11 },
@@ -382,7 +372,7 @@ function draw(s) {
   manMat.color.setScalar(mix(.55, 1, lit));
   moveSlips(s); movePassages(s);
   if (filmMat.map) filmMat.map.offset.y = mix(1 - filmMat.map.repeat.y, 0, ease(4.55, 5.5, s) * .92);
-  const scan = ease(6.72, 7.42, s); geoU.scan.value = mix(-.01, 1.01, scan); ray.position.x = sat.position.x = (geoU.scan.value - .5) * GS; sat.position.y = 9; ray.visible = scan > 0 && scan < 1;
+  movePins(s);
   const u = ease(7.55, 8.1, s); hinge[1].rotation.x = mix(-2.9, 0, u); hinge[2].rotation.x = mix(2.85, 0, ease(7.75, 8.2, s));
   const roll = ease(8.35, 9.15, s); loop.position.set(mix(10, -6.6, roll), 2.8, 3.2); loop.rotation.z = (10 - loop.position.x) / 2.8;
   const sp = ease(9.45, 9.95, s); tiles[0].position.set(mix(1, -4.6, sp), 2.35, 2.6); tiles[1].position.set(mix(1.4, 4.4, sp), 2.35, 2.2); tiles[0].rotation.set(-.12, .12 * sp, 0); tiles[1].rotation.set(-.12, -.12 * sp, 0);

@@ -44,3 +44,6 @@ main>section.intro:is(.old *){padding-bottom:clamp(64px,10vh,120px)}.old .intro 
 .cipher code{font:500 clamp(17px,2vw,34px)/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere;color:var(--yellow)}
 @media(min-width:900px){.cipher{grid-template-columns:2fr 3fr}}
 .dl .row:has(+.sage){padding-bottom:clamp(72px,12vh,150px)}
+.work.gp{--field:#165c40;--on:#fff}.gp .intro h1{font-size:clamp(76px,23.5vw,520px)}.gp .intro .go{max-width:34em}
+.green{background:#165c40;color:#fff}.row.green{padding-bottom:clamp(72px,12vh,150px)}.gp .wide img,.gp .pair img{border:1px solid #cfd8d3}
+.gp .row:has(+.green),.gp .row:has(+.sage),.gp .flows:has(+.sage){padding-bottom:clamp(72px,12vh,150px)}.row1 p{margin-top:1.1em;max-width:30em;font-size:1.1em}

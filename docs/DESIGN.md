@@ -25,7 +25,7 @@ Written or made for this site: all code, the letters, the project scenes, the wo
 | Livewires | One board with two sides | Website on the front, admin dashboard on the back |
 | Sheetal Empire | A small cinema | The real site plays on the screen as you scroll |
 | Delulu | A document beside the app | Passages leave the page and land under the answer |
-| GeoPilot | A layered landscape being scanned | The idea only; labelled as a model, not a screenshot |
+| GeoPilot | Its real map on a table, pinned | 20 ranked places around Bandra and one walking route |
 | Experiments | A letter that unfolds, a loop of tape, before and after tiles | Unfold, LogicLoop, SatQuery |
 | Earlier work | Five hanging boards, rising | First projects and the InAmigos internship |
 | Second poster | Portrait and THANK YOU | Contact |

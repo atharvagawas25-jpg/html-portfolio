@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GeoPilot | Atharva Gawas</title>
+<meta name="description" content="GeoPilot plans time outdoors: it rates the weather and air for an activity and ranks real places nearby. Built with Next.js, FastAPI and PostGIS.">
+<meta name="theme-color" content="#165c40">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../fonts/big-shoulders-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/site.css">
+<link rel="stylesheet" href="../css/work.css">
+</head>
+<body class="work gp">
+<a class="skip" href="#content">Skip to the project</a>
+<header class="bar"><a href="../index.html#geopilot">Back to the set</a><a href="mailto:atharvagawas25@gmail.com">Say hello</a></header>
+<main id="content">
+<section class="intro"><h1>GeoPilot</h1><p class="lead">Ask where to go outside, and when. It answers with real places, real air and weather forecasts, and its reasons.</p>
+<p class="go">A working prototype. It isn’t online yet.</p></section>
+<figure class="wide"><img src="../assets/work/geopilot-home.webp" width="1440" height="1059" alt="GeoPilot answering: good place for a picnic tomorrow morning near Bandra. Conditions are fair because the air is unhealthy, and the best 20 of 118 places are listed and shown on the map."><figcaption>Map: OpenFreeMap, © OpenMapTiles, data from OpenStreetMap</figcaption></figure>
+
+<section class="row"><h2>A sunny morning can still have bad air.</h2><div><p>Planning a run or a picnic means checking the weather in one app, the air in another and the map in a third. Then you weigh it all up yourself.</p>
+<p>GeoPilot does that for ten activities, from cycling to birdwatching. You type a normal question, such as “good place for a picnic tomorrow morning near Bandra”. The form then shows what it understood, so you can correct it.</p></div></section>
+
+<section class="row green"><h2>The worst reading counts most.</h2><div><p>In the picture above, the sky is clear and it feels like 24°C. The air is unhealthy, at 165 on the US index. So the morning is only rated fair.</p>
+<p>That’s on purpose. Two thirds of the conditions score is the worst reading, and one third is the average. Nice weather can’t hide bad air. Some things rule an activity out completely, such as a thunderstorm.</p>
+<p>The scales behind each reading are published ones. How they add up is my own judgement, and it hasn’t been tested against real outcomes.</p></div></section>
+
+<section class="row"><h2>How it works</h2><p>Every step that decides something is ordinary code, so the same question with the same data gives the same answer.</p></section>
+<section class="flows">
+  <div><h3>Gather</h3><ol>
+    <li><b>Read the question</b>Plain rules pick out the activity, place, day, time and way of travelling.</li>
+    <li><b>Find places</b>Parks, tracks, beaches and more come from OpenStreetMap. Mumbai can be stored in PostGIS, so searches there don’t wait for public servers.</li>
+    <li><b>Check the hour</b>Weather and air quality are fetched separately, so one can fail without hiding the other.</li></ol></div>
+  <div><h3>Decide</h3><ol>
+    <li><b>Rate the conditions</b>Air, heat, rain, gusts, UV and daylight, each weighed for the activity.</li>
+    <li><b>Rank the places</b>By how well that kind of place suits the activity, and how long it takes to get there on foot, by bike or by car.</li>
+    <li><b>Show the way</b>Pick a place and its route appears on the map.</li></ol></div>
+</section>
+
+<section class="row sage"><h2>When it doesn’t know, it says so.</h2><div><p>The weather service was unavailable when these two were taken. GeoPilot still ranked the places and drew the walk to Nilgiri Park, but it refused to rate the morning.</p>
+<p>A missing reading is never filled in with a guess. It could still find the hours with the cleanest air, because that needs no weather forecast.</p></div></section>
+<section class="pair sage"><figure><img src="../assets/work/geopilot-route.webp" width="1440" height="702" loading="lazy" alt="A walking route from Bandra to Nilgiri Park on the map. The panel says conditions can’t be rated for this time."><figcaption>The walk to Nilgiri Park, with no rating. Map: OpenFreeMap, © OpenMapTiles, data from OpenStreetMap. Route by OSRM and FOSSGIS</figcaption></figure><figure class="phone"><img src="../assets/work/geopilot-air.webp" width="720" height="1261" loading="lazy" alt="Three hours with the cleanest air for a run: 12:00, 09:00 and 05:00, each marked not rated and unhealthy."><figcaption>The cleanest hours for a run. Data by Open-Meteo.com and Copernicus Atmosphere Monitoring Service</figcaption></figure></section>
+
+<section class="row green"><h2>The AI explains. It doesn’t decide.</h2><div><p>If you turn it on, a small language model on your own machine puts the finished result into two or three sentences. It can’t change a score or the order.</p>
+<p>An early version let the model work out the reasons itself. It wrote that a place came first “because it is the furthest”. Now the code works out the facts, and the model only rephrases them.</p>
+<p>Then the text is checked. Every number has to match the facts, and a word like “safe” or “quiet” is refused because no data supports it. If the text fails twice, no explanation is shown.</p></div></section>
+
+<section class="pair even"><div class="row1"><h2>On a phone</h2><p>The same planner, in one column. You can also ask for the best time of day, or compare up to three places.</p></div><figure class="phone"><img src="../assets/work/geopilot-mobile.webp" width="640" height="1247" loading="lazy" alt="GeoPilot on a phone: the question, the form, a small map with pins and the recommendations below."></figure></section>
+
+<section class="row"><h2>Where it stands</h2><div><p>GeoPilot works on my machine and is being prepared for free hosting. It understands English only, and its ratings are estimates, not safety advice.</p>
+<p>It can’t tell a shady path from a bare one, or a crowded park from an empty one. A forecast covers several kilometres, so it can’t tell a roadside from the park beside it either.</p></div></section>
+<section class="row facts"><h2>Built with</h2><p>Next.js, TypeScript, Tailwind CSS and MapLibre. FastAPI, Python and PostgreSQL with PostGIS. Data from OpenStreetMap, Open-Meteo, MET Norway and OSRM. Optional explanations by Qwen3.5 2B through Ollama.</p></section>
+</main>
+<footer class="next"><p>Next</p><a href="experiments.html">Experiments</a></footer>
+</body>
+</html>
