@@ -32,13 +32,13 @@ main>section{position:relative;padding:clamp(80px,13vh,170px) 5vw;display:grid;g
 .s-me{background:var(--sky);color:var(--ink)}.s-me h2{font-size:clamp(72px,15vw,290px)}.s-me p{font-size:clamp(20px,2vw,34px);line-height:1.32}
 .s-lw,.s-lwb{background:#f8f5ee;color:#1b1b19}.s-lwb{padding-top:0}
 .s-se{background:#0b0b0b;color:#f2efe8}.s-geo{background:#2f6170;min-height:70vh}.s-geo h2{font-size:clamp(64px,9vw,180px)}
-.s-uf{background:#d3a872;color:var(--ink)}.s-ll{background:#0c0d12;color:#efeefc}.s-sq{background:#e6ede8;color:var(--ink)}.s-first{background:#fff;color:#111}
+.s-dl{background:#f7f7f5;color:#111}.s-uf{background:#d3a872;color:var(--ink)}.s-ll{background:#0c0d12;color:#efeefc}.s-sq{background:#e6ede8;color:var(--ink)}.s-first{background:#fff;color:#111}
 .s-end{background:var(--foam);color:var(--pale);min-height:80vh}.s-end h2{font-size:clamp(90px,19vw,380px)}
-.s-lw .btn,.s-uf .btn,.s-sq .btn,.s-first .btn,.s-end .btn,.s-lwb .btn{background:var(--mat);color:var(--pale)}
+.s-lw .btn,.s-dl .btn,.s-uf .btn,.s-sq .btn,.s-first .btn,.s-end .btn,.s-lwb .btn{background:var(--mat);color:var(--pale)}
 @media(hover:hover){main .btn:hover{background:var(--yellow)!important;color:var(--ink)!important}}
 .links{display:flex;flex-wrap:wrap;gap:12px;max-width:none!important}
 @media(min-width:900px){.s-lw{grid-template-columns:5fr 9fr}.s-lwb{grid-template-columns:9fr 5fr}.s-lwb .say{order:2}.s-se .fig{order:-1;width:100%}
-  html:not(.stage) .s-se .say{display:grid;grid-template-columns:7fr 5fr;column-gap:5vw}.s-se h2{grid-row:span 2}.s-geo{grid-template-columns:5fr 7fr}.s-uf{grid-template-columns:6fr 5fr}.s-uf .fig{max-height:130vh;width:auto}.s-ll{grid-template-columns:4fr 9fr}.s-sq{grid-template-columns:9fr 4fr}.s-sq .say{order:2}.s-sq h2,.s-ll h2{font-size:clamp(48px,5vw,96px)}.s-first{grid-template-columns:5fr 8fr}}
+  html:not(.stage) .s-se .say{display:grid;grid-template-columns:7fr 5fr;column-gap:5vw}.s-se h2{grid-row:span 2}.s-dl{grid-template-columns:9fr 5fr}.s-dl .say{order:2}.s-dl h2{font-size:clamp(48px,5vw,96px)}.s-geo{grid-template-columns:5fr 7fr}.s-uf{grid-template-columns:6fr 5fr}.s-uf .fig{max-height:130vh;width:auto}.s-ll{grid-template-columns:4fr 9fr}.s-sq{grid-template-columns:9fr 4fr}.s-sq .say{order:2}.s-sq h2,.s-ll h2{font-size:clamp(48px,5vw,96px)}.s-first{grid-template-columns:5fr 8fr}}
 html:not(.stage) .top{position:relative}.top p{white-space:nowrap}html:not(.stage) .hint{display:none}html:not(.stage) .top button{margin-left:auto}
 html:not(.stage) .chap{position:static}
 @media(max-width:899px){html:not(.stage) .chap{height:auto;flex-wrap:wrap;padding:22px 8px 8px}html:not(.stage) .chap a{padding:12px}}

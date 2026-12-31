@@ -19,7 +19,7 @@ Then open http://localhost:4100. Opening `index.html` straight from disk won't l
 | `index.html` | The whole home page: words, links and the flat reading |
 | `css/site.css` | Home page, flat reading and the walk |
 | `js/stage.js` | The 3D set: models, camera stops (`keys`), scroll |
-| `work/` | Project pages: Livewires, Sheetal Empire, Experiments, Earlier work |
+| `work/` | Project pages: Livewires, Sheetal Empire, Delulu, Experiments, Earlier work |
 | `assets/me.webp` | The cut-out portrait, 1106 by 1032. If its size or the face moves, change `MAN` in `js/stage.js` |
 | `assets/work/` | Screenshots and the two poster images |
 | `docs/DESIGN.md` | Study of the reference, the design plan and the rules |

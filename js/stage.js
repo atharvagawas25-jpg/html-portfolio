@@ -194,7 +194,7 @@ const moveSlips = (s) => slips.forEach((o) => {
 });
 
 /* ---------- Sheetal Empire: a model cinema ---------- */
-const se = new T.Group(); se.position.x = 118; scene.add(se);
+const se = new T.Group(); se.position.x = 108; scene.add(se);
 const SW = 19, SH = 10.7;
 box(SW + 1, SH + 1, .5, std("#0b0b0b"), 0, 7.2, -5.3, se);
 const filmMat = picture("sheetal-scroll", 4.4);
@@ -216,6 +216,21 @@ const beamMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, sid
   vertexShader: "varying float v;void main(){v=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
   fragmentShader: "varying float v;uniform float o;void main(){gl_FragColor=vec4(1.,.93,.8,1.)*o*(.03+.26*v*v);}" });
 { const g = new T.CylinderGeometry(.25, 7.4, 23, 4, 1, true); g.rotateY(Math.PI / 4); g.rotateX(Math.PI / 2); g.scale(1.15, .72, 1); const b = new T.Mesh(g, beamMat); b.position.set(0, 9.4, 6.6); b.rotation.x = -.19; se.add(b); }
+
+/* ---------- Delulu: passages leave the document and land under the answer ---------- */
+const dl = new T.Group(); dl.position.x = 138; scene.add(dl);
+box(14.6, 10.3, .4, std("#111111"), 3, 5.9, -1.4, dl); face(14, 9.72, picture("delulu-chat", 5.8), dl, 3, 5.9, -1.18);
+for (const s of [-1, 1]) { const o = box(.22, 9, .22, woodMat, 3 + s * 5, 4.3, -3.2, dl); o.rotation.x = .3; }
+const doc = new T.Group(); doc.position.set(-7.6, 0, 1.6); doc.rotation.y = .3; dl.add(doc);
+const pageMat = picture("delulu-page", 5.8); pageMat.userData.tex = (t) => { t.repeat.set(1, .56); t.offset.y = .44; };
+box(6.6, 4.9, .16, std("#fff"), 0, 5.4, 0, doc); face(6.4, 4.64, pageMat, doc, 0, 5.4, .1); box(.5, 3.4, .5, woodMat, 0, 1.6, -.2, doc); box(3, .3, 2, woodMat, 0, .15, -.2, doc);
+const passage = paint(420, 120, (g, w, h) => { g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.fillStyle = "#111"; g.fillRect(0, 0, 12, h); for (const [y, l] of [[26, 350], [54, 372], [82, 230]]) g.fillRect(34, y, l, 11); });
+const passages = [0, 1, 2].map(() => mesh(new T.BoxGeometry(4.2, 1.2, .08), std("#fff", { map: passage }), dl));
+const movePassages = (s) => passages.forEach((o, i) => {
+  const t = ease(5.8 + i * .1, 6.2 + i * .1, s), a = Math.sin(t * Math.PI);
+  o.position.set(mix(-7.5, -1.6 + i * 4.6, t), mix(6.3 - i * 1.1, .66, t) + a * 1.6, mix(1.9, 2.4, t) + a * 1.6);
+  o.rotation.set(-.2 * t, mix(.3, 0, t) + a * .4, a * (i % 2 ? .25 : -.2)); o.visible = t > .002;
+});
 
 /* ---------- GeoPilot: layered contours, scanned ---------- */
 const geo = new T.Group(); geo.position.x = 172; scene.add(geo);
@@ -252,7 +267,7 @@ const ray = new T.Mesh(new T.PlaneGeometry(GS, 7.4), new T.MeshBasicMaterial({ c
 /* ---------- experiments ---------- */
 // Unfold: the letter is three panels on two hinges
 const uf = new T.Group(); uf.position.set(216, 0, 0); scene.add(uf);
-const letterM = [0, 1, 2].map((i) => { const m = picture("unfold-simple", 7); m.userData.tex = null; return m; });
+const letterM = [0, 1, 2].map((i) => { const m = picture("unfold-simple", 8); m.userData.tex = null; return m; });
 letterM.forEach((m, i) => { m.userData.tex = (t) => { t.repeat.set(1, 1 / 3); t.offset.y = (2 - i) / 3; }; });
 const LW = 8.8, PH = 4, paper = std("#ffffff"), hinge = [];
 for (let i = 0; i < 3; i++) {
@@ -264,19 +279,19 @@ tapeStrip(uf, -LW / 2 + .3, 12.7, .12, .7); tapeStrip(uf, LW / 2 - .3, 12.7, .12
 
 // LogicLoop: a loop you can roll
 const ll = new T.Group(); ll.position.set(245, 0, 0); scene.add(ll);
-box(14.6, 9.4, .4, std("#0c0d12"), 0, 5.4, 0, ll); face(14, 8.75, picture("logicloop", 8), ll, 0, 5.4, .22); prop(ll, 5, -2, 8, 1);
+box(14.6, 9.4, .4, std("#0c0d12"), 0, 5.4, 0, ll); face(14, 8.75, picture("logicloop", 9), ll, 0, 5.4, .22); prop(ll, 5, -2, 8, 1);
 const loop = new T.Group(); ll.add(loop);
 { const ring = (r0, r1, m) => { const s = new T.Shape(); s.absarc(0, 0, r1, 0, Math.PI * 2); const h = new T.Path(); h.absarc(0, 0, r0, 0, Math.PI * 2, true); s.holes.push(h); const g = new T.ExtrudeGeometry(s, { depth: 1.5, bevelEnabled: false, curveSegments: 48 }); mesh(g, m, loop); }; ring(1.9, 2.8, std("#cc1f0b", { roughness: .5 })); ring(1.68, 1.9, std(C.ply)); box(1.3, .5, 1.52, std("#e6604e"), 1.6, 2.32, .75, loop).rotation.z = -.62; }
 
 // SatQuery: the same place on two dates
 const sq = new T.Group(); sq.position.set(275, 0, 0); scene.add(sq);
-box(14.6, 9.4, .4, std("#101312"), 0, 5.6, -2.4, sq); face(14, 8.75, picture("satquery", 9), sq, 0, 5.6, -2.18); prop(sq, 5, -4.4, 8, 1);
-const tiles = ["flood-1", "flood-2"].map((n) => { const t = new T.Group(); box(4.4, 4.4, .25, std(C.card), 0, 0, 0, t); face(4, 4, picture(n, 9), t, 0, 0, .14); sq.add(t); return t; });
+box(14.6, 9.4, .4, std("#101312"), 0, 5.6, -2.4, sq); face(14, 8.75, picture("satquery", 10), sq, 0, 5.6, -2.18); prop(sq, 5, -4.4, 8, 1);
+const tiles = ["flood-1", "flood-2"].map((n) => { const t = new T.Group(); box(4.4, 4.4, .25, std(C.card), 0, 0, 0, t); face(4, 4, picture(n, 10), t, 0, 0, .14); sq.add(t); return t; });
 
 // early projects, oldest first
 const early = new T.Group(); early.position.set(307, 0, 0); scene.add(early);
 const hung = [["first", "MY FIRST WEBSITE"], ["calc", "CALCULATOR"], ["simon", "SIMON GAME"], ["weather", "WEATHER APP"], ["ngo", "NGO WEBSITE"]].map(([src, name], i) => {
-  const g = new T.Group(); early.add(g); box(6.7, 4.5, .25, std("#141413"), 0, 0, 0, g); face(6.4, 4, picture("early-" + src, 10), g, 0, .1, .14);
+  const g = new T.Group(); early.add(g); box(6.7, 4.5, .25, std("#141413"), 0, 0, 0, g); face(6.4, 4, picture("early-" + src, 11), g, 0, .1, .14);
   const tag = mesh(new T.PlaneGeometry(4.6, 1), std("#fff"), g); tag.position.set(-1, -2.9, .16);
   document.fonts.load('900 40px "Big Shoulders"').then(() => { tag.material.map = paint(460, 100, (c, w, h) => { c.fillStyle = C.card; c.fillRect(0, 0, w, h); c.fillStyle = "#c9200c"; c.font = '900 58px "Big Shoulders"'; c.fillText(name, 20, 71); }); tag.material.needsUpdate = true; wake(); });
   for (const q of [-1, 1]) box(.04, 40, .04, wire, q * 2.8, 22.2, 0, g);
@@ -295,14 +310,15 @@ const keys = [
   { s: 3, t: [61.8, 6, 0], az: P + .12, el: .03, w: 23.5, h: 11.5 }, { s: 3.2, t: [61.8, 6, 0], az: P - .1, el: .03, w: 23.5, h: 11.5 },
   { s: 3.42, t: [64, 6.5, 0], az: P / 2, el: .22, w: 18, h: 13 },
   { s: 3.68, t: [64, 6, 1], az: .16, el: .06, w: 18, h: 12 }, { s: 4, t: [64, 6, 1], az: -.06, el: .05, w: 18, h: 12 },
-  { s: 4.5, t: [118, 6.4, -2], az: .12, el: .07, w: 25, h: 14 }, { s: 5.3, t: [118, 6.8, -4], az: -.05, el: .04, w: 21, h: 13 },
-  { s: 5.75, t: [172, 2, 0], az: -.4, el: .42, w: 24, h: 15 }, { s: 6.4, t: [172, 1.5, 0], az: .12, el: .8, w: 22, h: 17 },
-  { s: 6.8, t: [216, 6.6, 0], az: .3, el: .03, w: 12, h: 14.4 }, { s: 7.3, t: [216, 6.6, 0], az: .05, el: .02, w: 12, h: 14.4 },
-  { s: 7.7, t: [244, 5.2, 0], az: -.32, el: .05, w: 18, h: 11 }, { s: 8.15, t: [244, 5.2, 0], az: -.08, el: .04, w: 18, h: 11 },
-  { s: 8.55, t: [275, 5.2, 0], az: .3, el: .06, w: 16.5, h: 11 }, { s: 9, t: [275, 5.2, 0], az: .06, el: .04, w: 16.5, h: 11 },
-  { s: 9.4, t: [307, 7.2, 1], tt: [307, 9.6, 1], az: -.3, el: .02, w: 39, wt: 14.6, h: 14, ht: 20 }, { s: 9.9, t: [307, 7.2, 1], tt: [307, 9.6, 1], az: .08, el: .01, w: 38, wt: 14.6, h: 14, ht: 20 },
-  { s: 10.4, t: [END, 6, -2], az: -.8, el: .12, w: 28, wt: 15, h: 15, free: 1 },
-  { s: 10.95, ...HERO, t: [END, EYE, 0] }, { s: 12, ...HERO, t: [END, EYE, 0] },
+  { s: 4.5, t: [108, 6.4, -2], az: .12, el: .07, w: 25, h: 14 }, { s: 5.3, t: [108, 6.8, -4], az: -.05, el: .04, w: 21, h: 13 },
+  { s: 5.85, t: [138, 4.9, 0], az: -.3, el: .06, w: 25, wt: 24, h: 14.6 }, { s: 6.4, t: [138, 4.9, 0], az: .05, el: .04, w: 25, wt: 24, h: 14.6 },
+  { s: 6.75, t: [172, 2, 0], az: -.4, el: .42, w: 24, h: 15 }, { s: 7.4, t: [172, 1.5, 0], az: .12, el: .8, w: 22, h: 17 },
+  { s: 7.8, t: [216, 6.6, 0], az: .3, el: .03, w: 12, h: 14.4 }, { s: 8.3, t: [216, 6.6, 0], az: .05, el: .02, w: 12, h: 14.4 },
+  { s: 8.7, t: [244, 5.2, 0], az: -.32, el: .05, w: 18, h: 11 }, { s: 9.15, t: [244, 5.2, 0], az: -.08, el: .04, w: 18, h: 11 },
+  { s: 9.55, t: [275, 5.2, 0], az: .3, el: .06, w: 16.5, h: 11 }, { s: 10, t: [275, 5.2, 0], az: .06, el: .04, w: 16.5, h: 11 },
+  { s: 10.4, t: [307, 7.2, 1], tt: [307, 9.6, 1], az: -.3, el: .02, w: 39, wt: 14.6, h: 14, ht: 20 }, { s: 10.9, t: [307, 7.2, 1], tt: [307, 9.6, 1], az: .08, el: .01, w: 38, wt: 14.6, h: 14, ht: 20 },
+  { s: 11.4, t: [END, 6, -2], az: -.8, el: .12, w: 28, wt: 15, h: 15, free: 1 },
+  { s: 11.95, ...HERO, t: [END, EYE, 0] }, { s: 13, ...HERO, t: [END, EYE, 0] },
 ];
 let W = 1, H = 1, aspect = 1;
 const solve = (k) => {
@@ -346,30 +362,30 @@ function captions(s) {
   for (const c of caps) c.e.classList.toggle("on", s >= c.a && s <= c.b);
   let cur = links[0]; for (const l of links) if (s >= l.from) cur = l;
   for (const l of links) l === cur ? l.e.setAttribute("aria-current", "true") : l.e.removeAttribute("aria-current");
-  root.classList.toggle("poster", s < .1); root.classList.toggle("dark", s > 1.25 && s < 10.3);
+  root.classList.toggle("poster", s < .1); root.classList.toggle("dark", s > 1.25 && s < 11.3);
 }
 function draw(s) {
-  const v = at(s), calm = s < .06 || s > 10.95 ? .35 : 1;
+  const v = at(s), calm = s < .06 || s > 11.95 ? .35 : 1;
   const az = v.az + px * .035 * calm, el = v.el - py * .02 * calm, d = v.d;
   cam.position.set(v.t.x + d * Math.sin(az) * Math.cos(el), Math.max(.8, v.t.y + d * Math.sin(el)), v.t.z + d * Math.cos(az) * Math.cos(el));
   cam.lookAt(v.t); cam.setViewOffset(W, H, -v.ox * W, -v.oy * H, W, H); cam.updateProjectionMatrix();
-  const lit = Math.max(1 - ease(1, 1.45, s), ease(10.05, 10.5, s)), film = ease(4.1, 4.5, s) * (1 - ease(5.3, 5.7, s));
-  sky.copy(dusk).lerp(day, Math.max(1 - ease(.9, 1.3, s), ease(10.2, 10.6, s))); scene.background.copy(sky); scene.fog.color.copy(sky);
+  const lit = Math.max(1 - ease(1, 1.45, s), ease(11.05, 11.5, s)), film = ease(4.1, 4.5, s) * (1 - ease(5.3, 5.7, s));
+  sky.copy(dusk).lerp(day, Math.max(1 - ease(.9, 1.3, s), ease(11.2, 11.6, s))); scene.background.copy(sky); scene.fog.color.copy(sky);
   scene.fog.near = d * 1.2 + mix(4, 40, lit); scene.fog.far = d * 1.2 + mix(55, 120, lit);
   hemi.intensity = mix(mix(.95, .22, film), 2.5, lit); sun.intensity = mix(mix(1.9, .1, film), 1.9, lit); beamMat.uniforms.o.value = film;
   const behind = s > 1.2 && s < 3.3 ? -1 : 1;
   sun.target.position.set(v.t.x, 0, 0); sun.position.set(v.t.x - 15, 30, 32 * mix(1, behind, ease(1.2, 1.5, s)));
-  front.group.visible = setFront.visible = s < 3.1; back.group.visible = setBack.visible = s > 10;
+  front.group.visible = setFront.visible = s < 3.1; back.group.visible = setBack.visible = s > 11;
   wall.visible = s > .7 && s < 3.1; wall.position.y = ease(1.95, 2.35, s) * 19;
-  const show = [ease(.02, .16, s), 1 - ease(10.86, 10.95, s)];
+  const show = [ease(.02, .16, s), 1 - ease(11.86, 11.95, s)];
   [front, back].forEach((q, i) => q.letters.forEach((l) => l.sticks.forEach((k) => { k.scale.x = k.scale.z = Math.max(.001, show[i]); k.visible = show[i] > .01; })));
   manMat.color.setScalar(mix(.55, 1, lit));
-  moveSlips(s);
+  moveSlips(s); movePassages(s);
   if (filmMat.map) filmMat.map.offset.y = mix(1 - filmMat.map.repeat.y, 0, ease(4.55, 5.5, s) * .92);
-  const scan = ease(5.72, 6.42, s); geoU.scan.value = mix(-.01, 1.01, scan); ray.position.x = sat.position.x = (geoU.scan.value - .5) * GS; sat.position.y = 9; ray.visible = scan > 0 && scan < 1;
-  const u = ease(6.55, 7.1, s); hinge[1].rotation.x = mix(-2.9, 0, u); hinge[2].rotation.x = mix(2.85, 0, ease(6.75, 7.2, s));
-  const roll = ease(7.35, 8.15, s); loop.position.set(mix(10, -6.6, roll), 2.8, 3.2); loop.rotation.z = (10 - loop.position.x) / 2.8;
-  const sp = ease(8.45, 8.95, s); tiles[0].position.set(mix(1, -4.6, sp), 2.35, 2.6); tiles[1].position.set(mix(1.4, 4.4, sp), 2.35, 2.2); tiles[0].rotation.set(-.12, .12 * sp, 0); tiles[1].rotation.set(-.12, -.12 * sp, 0);
+  const scan = ease(6.72, 7.42, s); geoU.scan.value = mix(-.01, 1.01, scan); ray.position.x = sat.position.x = (geoU.scan.value - .5) * GS; sat.position.y = 9; ray.visible = scan > 0 && scan < 1;
+  const u = ease(7.55, 8.1, s); hinge[1].rotation.x = mix(-2.9, 0, u); hinge[2].rotation.x = mix(2.85, 0, ease(7.75, 8.2, s));
+  const roll = ease(8.35, 9.15, s); loop.position.set(mix(10, -6.6, roll), 2.8, 3.2); loop.rotation.z = (10 - loop.position.x) / 2.8;
+  const sp = ease(9.45, 9.95, s); tiles[0].position.set(mix(1, -4.6, sp), 2.35, 2.6); tiles[1].position.set(mix(1.4, 4.4, sp), 2.35, 2.2); tiles[0].rotation.set(-.12, .12 * sp, 0); tiles[1].rotation.set(-.12, -.12 * sp, 0);
   renderer.render(scene, cam);
 }
 const spring = (dt) => {
@@ -404,7 +420,7 @@ function resize() {
 }
 const pick = new T.Raycaster(), pt = new T.Vector2(); let over = null;
 const letterAt = (e) => {
-  const p = S < 1.2 ? front : S > 10.4 ? back : null; if (!p) return null;
+  const p = S < 1.2 ? front : S > 11.4 ? back : null; if (!p) return null;
   pt.set(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2); pick.setFromCamera(pt, cam);
   const hit = pick.intersectObjects(p.letters.map((l) => l.g), true)[0]; return hit ? hit.object.userData.letter : null;
 };
@@ -424,7 +440,7 @@ document.addEventListener("click", (e) => {
 });
 // tabbing to a link in a caption walks the camera there
 document.addEventListener("focusin", (e) => {
-  const c = live && caps.find((q) => q.e.contains(e.target)); if (c && !c.e.classList.contains("on")) { goTo(clamp((c.a + c.b) / 2, 0, 12), false); S = want = stop(); captions(S); wake(); }
+  const c = live && caps.find((q) => q.e.contains(e.target)); if (c && !c.e.classList.contains("on")) { goTo(clamp((c.a + c.b) / 2, 0, 13), false); S = want = stop(); captions(S); wake(); }
 });
 canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); window.readFlat(); });
 

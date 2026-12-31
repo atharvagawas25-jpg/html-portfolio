@@ -24,6 +24,7 @@ Written or made for this site: all code, the letters, the project scenes, the wo
 | Behind it | A plywood wall, painted by hand, that lifts | Who I am, what I study, what I use |
 | Livewires | One board with two sides | Website on the front, admin dashboard on the back |
 | Sheetal Empire | A small cinema | The real site plays on the screen as you scroll |
+| Delulu | A document beside the app | Passages leave the page and land under the answer |
 | GeoPilot | A layered landscape being scanned | The idea only; labelled as a model, not a screenshot |
 | Experiments | A letter that unfolds, a loop of tape, before and after tiles | Unfold, LogicLoop, SatQuery |
 | Earlier work | Five hanging boards, rising | First projects and the InAmigos internship |
@@ -45,4 +46,4 @@ Project pages in `work/` are plain HTML and hold the detail.
 
 - Nothing on the site is claimed that the project repositories or the résumé do not show. No client results, awards or numbers.
 - The phone number on the résumé is left off the site.
-- Admin screenshots use sample people. SatQuery is credited as a team project.
+- Admin screenshots use sample people. SatQuery and Delulu are credited as team projects. Delulu’s screenshots and recording come from the real app and models, with a made-up document.
