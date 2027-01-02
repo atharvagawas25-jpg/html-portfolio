@@ -16,7 +16,7 @@ Reference: https://clonesite.dev/p/joseph-badiger/
 
 This version follows the reference closely, on purpose: a portrait between giant red letters on a pale studio backdrop, black label links, a dark backstage with raw plywood, short centred captions, and a second poster at the end. (The first version was a green modelling desk; it is in the git history.)
 
-Written or made for this site: all code, the letters, the project scenes, the wording and the content. Nothing was taken from the reference's source or its film clips. The portrait was supplied by Atharva as an edited picture that still contains the suit, hands and phones of the reference's own portrait. The sash with the reference's lettering was removed. A photo of Atharva's own would be better before this is widely shared.
+Written or made for this site: all code, the letters, the project scenes, the wording and the content. Nothing was taken from the reference's source or its film clips. The parts that were plainly the reference's own have since been replaced: the hands and phones beside the portrait, the wall reading THE BACK OF, the boards rising in steps, and the THANK YOU poster. The portrait was supplied by Atharva as an edited picture and still contains the suit of the reference's portrait. A photo of Atharva's own would be better before this is widely shared.
 
 | Stop | Object | What it says |
 | --- | --- | --- |
@@ -27,8 +27,8 @@ Written or made for this site: all code, the letters, the project scenes, the wo
 | Delulu | A document beside the app | Passages leave the page and land under the answer |
 | GeoPilot | Its real map on a table, pinned | 20 ranked places around Bandra and one walking route |
 | Experiments | A letter that unfolds, a loop of tape, before and after tiles | Unfold, LogicLoop, SatQuery |
-| Earlier work | Five hanging boards, rising | First projects and the InAmigos internship |
-| Second poster | Portrait and THANK YOU | Contact |
+| Earlier work | Five hanging boards | First projects and the InAmigos internship |
+| Second poster | Portrait and WRITE TO ME | Contact |
 
 ## Tokens
 
