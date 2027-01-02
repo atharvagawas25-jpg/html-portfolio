@@ -12,7 +12,7 @@ const col = (h) => new T.Color(h);
 const C = { sky: "#9dbcc3", red: "#cc1f0b", yellow: "#d8ae2c", ply: "#d3a872", wood: "#d9b27a", ink: "#1a140c", card: "#f4ead6", dark: "#0e0f0f", teal: "#2f6170" };
 
 /* ---------- renderer, light, ground ---------- */
-// phones and tablets get a lighter version: cheaper light, fewer pixels, shadows redrawn less often
+// phones and tablets get a lighter version: cheaper light, fewer pixels, shadows redrawn only at a few points
 const lite = matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 700;
 const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
 renderer.shadowMap.enabled = true;
@@ -37,11 +37,12 @@ const mesh = (g, m, parent = scene, cast = true) => {
 };
 const box = (w, h, d, m, x = 0, y = 0, z = 0, p = scene) => { const o = mesh(new T.BoxGeometry(w, h, d), m, p); o.position.set(x, y, z); return o; };
 const paint = (w, h, fn, repeat) => {
-  const c = document.createElement("canvas"); c.width = w; c.height = h; fn(c.getContext("2d"), w, h);
+  const c = document.createElement("canvas"), q = lite && w > 1000 ? .55 : 1, g = c.getContext("2d"); c.width = w * q; c.height = h * q; g.scale(q, q); fn(g, w, h);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = lite ? 2 : 8;
   if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping;
   return t;
 };
+const blank = paint(2, 2, (g) => { g.fillStyle = "#fff"; g.fillRect(0, 0, 2, 2); });
 let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 // painted studio floorboards, seen end on
 const boards = paint(1024, 1024, (g, w) => {
@@ -84,9 +85,25 @@ const letterGeo = (ch, place, k, thick = 1.15) => {
   return geo;
 };
 
+// phones: unpack pictures off the main thread, so a picture arriving never stops the scroll.
+// A few browsers ignore the flip, so try it on two pixels first and use the ordinary loader there.
+const offThread = lite && self.createImageBitmap ? (async () => {
+  const c = document.createElement("canvas"); c.width = 1; c.height = 2; const g = c.getContext("2d", { willReadFrequently: true }); g.fillStyle = "#fff"; g.fillRect(0, 0, 1, 1);
+  const b = await createImageBitmap(c, { imageOrientation: "flipY" }); g.clearRect(0, 0, 1, 2); g.drawImage(b, 0, 0); return g.getImageData(0, 1, 1, 1).data[3] > 200;
+})().catch(() => false) : Promise.resolve(false);
+const plain = new T.TextureLoader();
+const loadTex = async (url) => {
+  let t;
+  if (await offThread) try {
+    const q = await fetch(url); if (!q.ok) throw 0;
+    t = new T.CanvasTexture(await createImageBitmap(await q.blob(), { imageOrientation: "flipY", premultiplyAlpha: "none" })); t.flipY = false;
+  } catch { t = null; }
+  t ||= await plain.loadAsync(url);
+  t.colorSpace = T.SRGBColorSpace; t.anisotropy = lite ? 2 : 8; return t;
+};
+
 /* the portrait, printed on card: one picture in front, thin plywood silhouettes behind it */
-const manTex = new T.TextureLoader().load("assets/me.webp", () => { posters.forEach((p) => p.man && (p.man.visible = true)); wake(); });
-manTex.colorSpace = T.SRGBColorSpace; manTex.anisotropy = lite ? 2 : 8;
+const manTex = await loadTex("assets/me.webp");
 const manMat = new T.MeshBasicMaterial({ map: manTex, alphaTest: .5, side: T.FrontSide, color: "#fff" });
 const manBack = std(C.ply, { side: T.DoubleSide, roughness: .9 });
 manBack.onBeforeCompile = (sh) => { sh.uniforms.cut = { value: manTex }; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vCut;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvCut=uv;"); sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D cut;varying vec2 vCut;").replace("#include <clipping_planes_fragment>", "if(texture2D(cut,vCut).a<.5)discard;"); };
@@ -122,7 +139,7 @@ function poster({ x, layout, depth }) {
     const f = new T.Mesh(geo, manMat); f.castShadow = true; f.customDepthMaterial = manShadow; f.renderOrder = 1; man.add(f);
     for (let i = 1, n = lite ? 3 : 6; i <= n; i++) { const b = new T.Mesh(geo, manBack); b.position.z = -i * .3 / n; man.add(b); }
     for (const s of [-1, 1]) box(.3, MAN.h * u * .26, .3, woodMat, s * MAN.w * u * .12, -MAN.h * u * .37, -.5, man);
-    man.position.set((MAN.w / 2 - MAN.x) * u + L.man.x * W, EYE + (L.man.y0 + L.man.size / 2) * EYE, 0); man.visible = !!manTex.image; group.add(man); p.man = man;
+    man.position.set((MAN.w / 2 - MAN.x) * u + L.man.x * W, EYE + (L.man.y0 + L.man.size / 2) * EYE, 0); group.add(man); p.man = man;
     for (const l of letters) l.g.traverse((o) => { o.userData.letter = l; });
   };
   posters.push(p); return p;
@@ -131,12 +148,12 @@ const far = [1.22, 1.62, 1.36, 1.5, 1.28, 1.7, 1.4], near = [.9, .68, .82, .74, 
 const px2 = (n) => 2 * n / H;
 // the canvas is taller than what a phone shows while its address bar is open, so letters stand clear of that and the chapter links
 const foot = () => -1 + px2(H - Math.min(H, innerHeight) + document.querySelector(".chap").offsetHeight + 7);
-// on phones the name takes three rows and fills the screen, with the portrait in front of the second
+// on phones each name takes one row across the full width, with the portrait between them
 const tallRows = (rows, from, to, gap = .022) => { const h = (to - from + gap) / rows.length; return rows.map((w, i) => ({ w, top: 1, x0: -.955, x1: .955, y1: to - i * h, y0: to - (i + 1) * h + gap })); };
 const front = poster({
   x: 0, depth: (top, i) => top ? far[i % 7] : near[i % 5],
   layout: (a) => a < 1.05
-    ? { words: [...tallRows(["ATH", "ARVA"], foot() * .75 + .68, 1 - px2(58)), { w: "GAWAS", x0: -.955, x1: .955, y0: foot(), y1: foot() + .36 }], man: { size: 1.24, y0: foot() - .22, x: 0 } }
+    ? { words: [...tallRows(["ATHARVA"], .36, 1 - px2(58)), { w: "GAWAS", x0: -.955, x1: .955, y0: foot(), y1: foot() + .44 }], man: { size: 1.42, y0: foot() - .22, x: 0 } }
     : { words: [{ w: "ATH", top: 1, x0: -.98, x1: -.44 / a, y0: .03, y1: 1 - px2(58) }, { w: "ARVA", top: 1, x0: .42 / a, x1: .98, y0: .03, y1: 1 - px2(58) }, { w: "GAW", x0: -.98, x1: -.5 / a, y0: foot(), y1: -.02 }, { w: "AS", x0: .58 / a, x1: .98, y0: foot(), y1: -.02 }], man: { size: 1.62, y0: -1.02, x: 0 } },
 });
 const END = 430;
@@ -151,7 +168,7 @@ const setBack = backdrop(END);
 /* ---------- the plywood wall behind the name. It lifts. ---------- */
 const wall = new T.Group(); wall.position.set(0, 0, -13); scene.add(wall);
 const WW = 17, WH = 14;
-const wallFace = mesh(new T.PlaneGeometry(WW, WH), std("#fff"), wall); wallFace.position.set(0, WH / 2, -.16); wallFace.rotation.y = Math.PI;
+const wallFace = mesh(new T.PlaneGeometry(WW, WH), std(C.ply, { map: blank }), wall); wallFace.position.set(0, WH / 2, -.16); wallFace.rotation.y = Math.PI;
 box(WW, WH, .3, std(C.ply), 0, WH / 2, 0, wall);
 for (let i = -2; i <= 2; i++) box(.3, WH, .5, woodMat, i * 4, WH / 2, .4, wall);
 for (const s of [-1, 1]) box(.06, 40, .06, wire, s * 6, WH + 20, 0, wall);
@@ -167,14 +184,14 @@ Promise.all([hand("kalam-atharva", "Kalam Deva"), hand("kalam-latin", "Kalam"), 
     t("अथर्व", '700 170px "Kalam Deva"', 1250, 250, -.03, "#a01a0a");
     t("Express: still learning it", "700 88px Kalam", 130, 1110, -.015, "#a01a0a"); t("Python, a bit", "700 88px Kalam", 160, 1250, .01, "#a01a0a");
   });
-  wallFace.material.needsUpdate = true; wake();
+  wallFace.material.color.set("#fff"); renderer.initTexture(wallFace.material.map); wake();
 }).catch(() => {});
 
 /* ---------- pictures ---------- */
-const loader = new T.TextureLoader(), waiting = [], blank = paint(2, 2, (g) => { g.fillStyle = "#fff"; g.fillRect(0, 0, 2, 2); });
+const waiting = [];
 const picture = (src, at) => {
   const m = new T.MeshBasicMaterial({ color: "#d9ded8", map: blank });
-  waiting.push({ at, go: () => loader.load(`assets/work/${src}.webp`, (t) => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = lite ? 2 : 8; if (m.userData.tex) m.userData.tex(t); m.map = t; m.color.set("#fff"); renderer.initTexture(t); wake(); }) });
+  waiting.push({ at, go: () => loadTex(`assets/work/${lite ? "phone/" : ""}${src}.webp`).then((t) => { if (m.userData.tex) m.userData.tex(t); m.map = t; m.color.set("#fff"); renderer.initTexture(t); wake(); }, () => {}) });
   return m;
 };
 const face = (w, h, m, p, x, y, z, ry = 0) => { const o = mesh(new T.PlaneGeometry(w, h), m, p, false); o.position.set(x, y, z); o.rotation.y = ry; return o; };
@@ -263,12 +280,11 @@ const movePins = (s) => {
 /* ---------- experiments ---------- */
 // Unfold: the letter is three panels on two hinges
 const uf = new T.Group(); uf.position.set(216, 0, 0); scene.add(uf);
-const letterM = [0, 1, 2].map((i) => { const m = picture("unfold-simple", 8); m.userData.tex = null; return m; });
-letterM.forEach((m, i) => { m.userData.tex = (t) => { t.repeat.set(1, 1 / 3); t.offset.y = (2 - i) / 3; }; });
+const letterM = picture("unfold-simple", 8);
 const LW = 8.8, PH = 4, paper = std("#ffffff"), hinge = [];
 for (let i = 0; i < 3; i++) {
   const h = new T.Group(); (i ? hinge[i - 1] : uf).add(h); hinge.push(h); h.position.y = i ? -PH : 12.9;
-  box(LW, PH, .06, paper, 0, -PH / 2, 0, h); face(LW, PH, letterM[i], h, 0, -PH / 2, .035);
+  box(LW, PH, .06, paper, 0, -PH / 2, 0, h); const uv = face(LW, PH, letterM, h, 0, -PH / 2, .035).geometry.attributes.uv; for (let j = 0; j < 4; j++) uv.setY(j, (2 - i + uv.getY(j)) / 3);
 }
 uf.rotation.x = 0; box(LW + 1.2, 13.4, .3, std(C.ply), 0, 6.7, -.4, uf); prop(uf, 3, -2.4, 11, 1);
 tapeStrip(uf, -LW / 2 + .3, 12.7, .12, .7); tapeStrip(uf, LW / 2 - .3, 12.7, .12, -.7);
@@ -288,8 +304,8 @@ const tiles = ["flood-1", "flood-2"].map((n) => { const t = new T.Group(); box(4
 const early = new T.Group(); early.position.set(307, 0, 0); scene.add(early);
 const hung = [["first", "MY FIRST WEBSITE"], ["calc", "CALCULATOR"], ["simon", "SIMON GAME"], ["weather", "WEATHER APP"], ["ngo", "NGO WEBSITE"]].map(([src, name], i) => {
   const g = new T.Group(); early.add(g); box(6.7, 4.5, .25, std("#141413"), 0, 0, 0, g); face(6.4, 4, picture("early-" + src, 11), g, 0, .1, .14);
-  const tag = mesh(new T.PlaneGeometry(4.6, 1), std("#fff"), g); tag.position.set(-1, -2.9, .16);
-  document.fonts.load('900 40px "Big Shoulders"').then(() => { tag.material.map = paint(460, 100, (c, w, h) => { c.fillStyle = C.card; c.fillRect(0, 0, w, h); c.fillStyle = "#c9200c"; c.font = '900 58px "Big Shoulders"'; c.fillText(name, 20, 71); }); tag.material.needsUpdate = true; wake(); });
+  const tag = mesh(new T.PlaneGeometry(4.6, 1), std("#fff", { map: blank }), g); tag.position.set(-1, -2.9, .16);
+  document.fonts.load('900 40px "Big Shoulders"').then(() => { tag.material.map = paint(460, 100, (c, w, h) => { c.fillStyle = C.card; c.fillRect(0, 0, w, h); c.fillStyle = "#c9200c"; c.font = '900 58px "Big Shoulders"'; c.fillText(name, 20, 71); }); wake(); });
   for (const q of [-1, 1]) box(.04, 40, .04, wire, q * 2.8, 22.2, 0, g);
   return g;
 });
@@ -354,10 +370,11 @@ let S = 0, want = 0, running = false, last = 0, px = 0, py = 0, tx = 0, ty = 0, 
 const wake = () => { dirty = Math.max(dirty, 2); if (!running && live && !document.hidden) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
 const dusk = col(C.dark), day = col(C.sky), sky = new T.Color();
 
+let current = null;
 function captions(s) {
-  for (const c of caps) c.e.classList.toggle("on", s >= c.a && s <= c.b);
+  for (const c of caps) { const on = s >= c.a && s <= c.b; if (on !== c.on) c.e.classList.toggle("on", c.on = on); }
   let cur = links[0]; for (const l of links) if (s >= l.from) cur = l;
-  for (const l of links) l === cur ? l.e.setAttribute("aria-current", "true") : l.e.removeAttribute("aria-current");
+  if (cur !== current) for (const l of links) (current = cur) === l ? l.e.setAttribute("aria-current", "true") : l.e.removeAttribute("aria-current");
   root.classList.toggle("poster", s < .1); root.classList.toggle("dark", s > 1.25 && s < 11.3);
 }
 function draw(s) {
@@ -385,18 +402,19 @@ function draw(s) {
   const u = ease(7.55, 8.1, s); hinge[1].rotation.x = mix(-2.9, 0, u); hinge[2].rotation.x = mix(2.85, 0, ease(7.75, 8.2, s));
   const roll = ease(8.35, 9.15, s); loop.position.set(mix(10, -6.6, roll), 2.8, 3.2); loop.rotation.z = (10 - loop.position.x) / 2.8;
   const sp = ease(9.45, 9.95, s); tiles[0].position.set(mix(1, -4.6, sp), 2.35, 2.6); tiles[1].position.set(mix(1.4, 4.4, sp), 2.35, 2.2); tiles[0].rotation.set(-.12, .12 * sp, 0); tiles[1].rotation.set(-.12, -.12 * sp, 0);
-  for (const g of stops) g.visible = Math.abs(g.position.x - cam.position.x) < 58;
-  if (lite) { const moved = Math.abs(v.t.x - shadowX) > 3; if (moved || ++tick % 5 === 0 || settle) { renderer.shadowMap.needsUpdate = true; shadowX = v.t.x; } }
+  for (const g of stops) g.visible = lite ? Math.abs(g.position.x - v.t.x) < 34 : Math.abs(g.position.x - cam.position.x) < 58;
+  if (lite) { const step = Math.floor(s * 4); if (step !== shadowAt || Math.abs(v.t.x - shadowX) > 10 || settle) { renderer.shadowMap.needsUpdate = true; shadowX = v.t.x; shadowAt = step; } }
   renderer.render(scene, cam);
 }
 const stops = [lw, se, dl, geo, uf, ll, sq, early];
-let tick = 0, shadowX = 1e9, settle = true;
+let shadowAt = -1, shadowX = 1e9, settle = true;
 // if frames still come slowly, trade sharpness for smoothness, one step at a time
-const low = Math.min(devicePixelRatio, lite ? 1.2 : 1); let ratio = Math.min(devicePixelRatio, lite ? 1.6 : 1.75), slow = 0, seen = 0;
+const low = Math.min(devicePixelRatio, 1); let ratio = Math.min(devicePixelRatio, lite ? 1.5 : 1.75), slow = 0, seen = 0;
 function pace(ms) {
-  if (ms > 120 || ++seen < 20) return;
-  slow = mix(slow, ms, .08);
-  if (slow > 21 && ratio > low) { ratio = Math.max(low, ratio - .2); renderer.setPixelRatio(ratio); slow = 14; seen = 0; }
+  if (ms > 400 || ++seen < 12) return;
+  slow = mix(slow, Math.min(ms, 100), .1);
+  if (slow > 21 && ratio > low) { ratio = Math.max(low, ratio - .25); renderer.setPixelRatio(ratio); slow = 14; seen = 0; }
+  else if (slow > 40 && lite && sun.castShadow) { sun.castShadow = false; slow = 14; seen = 0; }
 }
 const spring = (dt) => {
   let busy = false;
@@ -410,7 +428,7 @@ const spring = (dt) => {
 function frame(now) {
   pace(now - last);
   const dt = Math.min(.033, (now - last) / 1000 || .016); last = now;
-  want = stop(); const f = 1 - Math.exp(-dt * 9);
+  want = stop(); const f = 1 - Math.exp(-dt * (lite ? 16 : 9));
   S = Math.abs(want - S) < .0004 ? want : mix(S, want, f);
   px = Math.abs(tx - px) < .002 ? tx : mix(px, tx, f * .6); py = Math.abs(ty - py) < .002 ? ty : mix(py, ty, f * .6);
   const busy = spring(dt);
@@ -463,3 +481,8 @@ root.classList.add("ready");
 const id = location.hash && document.querySelector(`.chap a[href="${CSS.escape(location.hash).replace("\\#", "#")}"]`);
 if (id) { goTo(+id.dataset.go, false); S = stop(); }
 wake();
+// phones: build every shader now and fetch the pictures in order while the front is being looked at, not in the middle of a scroll
+if (lite) {
+  renderer.compileAsync(scene, cam).catch(() => {});
+  setTimeout(async () => { waiting.sort((a, b) => a.at - b.at); while (waiting.length) await waiting.shift().go(); }, 600);
+}
