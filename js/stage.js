@@ -12,9 +12,12 @@ const col = (h) => new T.Color(h);
 const C = { sky: "#9dbcc3", red: "#cc1f0b", yellow: "#d8ae2c", ply: "#d3a872", wood: "#d9b27a", ink: "#1a140c", card: "#f4ead6", dark: "#0e0f0f", teal: "#2f6170" };
 
 /* ---------- renderer, light, ground ---------- */
+// phones and tablets get a lighter version: cheaper light, fewer pixels, shadows redrawn less often
+const lite = matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 700;
 const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFShadowMap;
+renderer.shadowMap.autoUpdate = !lite;
 const scene = new T.Scene();
 scene.background = col(C.sky);
 scene.fog = new T.Fog(C.sky, 40, 130);
@@ -23,19 +26,19 @@ const cam = new T.PerspectiveCamera(FOV, 1, 0.5, 400);
 const hemi = new T.HemisphereLight("#ffffff", "#dfe6e6", 2.5);
 const sun = new T.DirectionalLight("#fff1dc", 1.9);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.setScalar(lite ? 1024 : 2048);
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 3;
 Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 110 });
 scene.add(hemi, sun, sun.target);
 
-const std = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: 0.92, ...o });
+const std = (color, { roughness = .92, ...o } = {}) => lite ? new T.MeshLambertMaterial({ color, ...o }) : new T.MeshStandardMaterial({ color, roughness, ...o });
 const mesh = (g, m, parent = scene, cast = true) => {
   const o = new T.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; parent.add(o); return o;
 };
 const box = (w, h, d, m, x = 0, y = 0, z = 0, p = scene) => { const o = mesh(new T.BoxGeometry(w, h, d), m, p); o.position.set(x, y, z); return o; };
 const paint = (w, h, fn, repeat) => {
   const c = document.createElement("canvas"); c.width = w; c.height = h; fn(c.getContext("2d"), w, h);
-  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = lite ? 2 : 8;
   if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping;
   return t;
 };
@@ -83,9 +86,9 @@ const letterGeo = (ch, place, k, thick = 1.15) => {
 
 /* the portrait, printed on card: one picture in front, thin plywood silhouettes behind it */
 const manTex = new T.TextureLoader().load("assets/me.webp", () => { posters.forEach((p) => p.man && (p.man.visible = true)); wake(); });
-manTex.colorSpace = T.SRGBColorSpace; manTex.anisotropy = 8;
+manTex.colorSpace = T.SRGBColorSpace; manTex.anisotropy = lite ? 2 : 8;
 const manMat = new T.MeshBasicMaterial({ map: manTex, alphaTest: .5, side: T.FrontSide, color: "#fff" });
-const manBack = new T.MeshStandardMaterial({ color: C.ply, alphaMap: null, side: T.DoubleSide, roughness: .9 });
+const manBack = std(C.ply, { side: T.DoubleSide, roughness: .9 });
 manBack.onBeforeCompile = (sh) => { sh.uniforms.cut = { value: manTex }; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vCut;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvCut=uv;"); sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D cut;varying vec2 vCut;").replace("#include <clipping_planes_fragment>", "if(texture2D(cut,vCut).a<.5)discard;"); };
 const manShadow = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: manTex, alphaTest: .5 });
 const MAN = { w: 1106, h: 1032, x: 640 }; // x: the middle of the face, in pixels
@@ -117,7 +120,7 @@ function poster({ x, layout, depth }) {
     // the portrait stands between the two rows
     const u = L.man.size / 1032 * EYE, man = new T.Group(), geo = new T.PlaneGeometry(MAN.w * u, MAN.h * u);
     const f = new T.Mesh(geo, manMat); f.castShadow = true; f.customDepthMaterial = manShadow; f.renderOrder = 1; man.add(f);
-    for (let i = 1; i <= 6; i++) { const b = new T.Mesh(geo, manBack); b.position.z = -i * .05; man.add(b); }
+    for (let i = 1, n = lite ? 3 : 6; i <= n; i++) { const b = new T.Mesh(geo, manBack); b.position.z = -i * .3 / n; man.add(b); }
     for (const s of [-1, 1]) box(.3, MAN.h * u * .26, .3, woodMat, s * MAN.w * u * .12, -MAN.h * u * .37, -.5, man);
     man.position.set((MAN.w / 2 - MAN.x) * u + L.man.x * W, EYE + (L.man.y0 + L.man.size / 2) * EYE, 0); man.visible = !!manTex.image; group.add(man); p.man = man;
     for (const l of letters) l.g.traverse((o) => { o.userData.letter = l; });
@@ -168,10 +171,10 @@ Promise.all([hand("kalam-atharva", "Kalam Deva"), hand("kalam-latin", "Kalam"), 
 }).catch(() => {});
 
 /* ---------- pictures ---------- */
-const loader = new T.TextureLoader(), waiting = [];
+const loader = new T.TextureLoader(), waiting = [], blank = paint(2, 2, (g) => { g.fillStyle = "#fff"; g.fillRect(0, 0, 2, 2); });
 const picture = (src, at) => {
-  const m = new T.MeshBasicMaterial({ color: "#d9ded8" });
-  waiting.push({ at, go: () => loader.load(`assets/work/${src}.webp`, (t) => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; if (m.userData.tex) m.userData.tex(t); m.map = t; m.color.set("#fff"); m.needsUpdate = true; wake(); }) });
+  const m = new T.MeshBasicMaterial({ color: "#d9ded8", map: blank });
+  waiting.push({ at, go: () => loader.load(`assets/work/${src}.webp`, (t) => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = lite ? 2 : 8; if (m.userData.tex) m.userData.tex(t); m.map = t; m.color.set("#fff"); renderer.initTexture(t); wake(); }) });
   return m;
 };
 const face = (w, h, m, p, x, y, z, ry = 0) => { const o = mesh(new T.PlaneGeometry(w, h), m, p, false); o.position.set(x, y, z); o.rotation.y = ry; return o; };
@@ -377,12 +380,23 @@ function draw(s) {
   for (const l of front.letters) if (l.hang) { l.g.position.y = l.y + up; for (const k of l.sticks) k.position.y = l.y - .4 + up; }
   manMat.color.setScalar(mix(.55, 1, lit));
   moveSlips(s); movePassages(s);
-  if (filmMat.map) filmMat.map.offset.y = mix(1 - filmMat.map.repeat.y, 0, ease(4.55, 5.5, s) * .92);
+  if (filmMat.map !== blank) filmMat.map.offset.y = mix(1 - filmMat.map.repeat.y, 0, ease(4.55, 5.5, s) * .92);
   movePins(s);
   const u = ease(7.55, 8.1, s); hinge[1].rotation.x = mix(-2.9, 0, u); hinge[2].rotation.x = mix(2.85, 0, ease(7.75, 8.2, s));
   const roll = ease(8.35, 9.15, s); loop.position.set(mix(10, -6.6, roll), 2.8, 3.2); loop.rotation.z = (10 - loop.position.x) / 2.8;
   const sp = ease(9.45, 9.95, s); tiles[0].position.set(mix(1, -4.6, sp), 2.35, 2.6); tiles[1].position.set(mix(1.4, 4.4, sp), 2.35, 2.2); tiles[0].rotation.set(-.12, .12 * sp, 0); tiles[1].rotation.set(-.12, -.12 * sp, 0);
+  for (const g of stops) g.visible = Math.abs(g.position.x - cam.position.x) < 58;
+  if (lite) { const moved = Math.abs(v.t.x - shadowX) > 3; if (moved || ++tick % 5 === 0 || settle) { renderer.shadowMap.needsUpdate = true; shadowX = v.t.x; } }
   renderer.render(scene, cam);
+}
+const stops = [lw, se, dl, geo, uf, ll, sq, early];
+let tick = 0, shadowX = 1e9, settle = true;
+// if frames still come slowly, trade sharpness for smoothness, one step at a time
+const low = Math.min(devicePixelRatio, lite ? 1.2 : 1); let ratio = Math.min(devicePixelRatio, lite ? 1.6 : 1.75), slow = 0, seen = 0;
+function pace(ms) {
+  if (ms > 120 || ++seen < 20) return;
+  slow = mix(slow, ms, .08);
+  if (slow > 21 && ratio > low) { ratio = Math.max(low, ratio - .2); renderer.setPixelRatio(ratio); slow = 14; seen = 0; }
 }
 const spring = (dt) => {
   let busy = false;
@@ -394,13 +408,14 @@ const spring = (dt) => {
   return busy;
 };
 function frame(now) {
+  pace(now - last);
   const dt = Math.min(.033, (now - last) / 1000 || .016); last = now;
   want = stop(); const f = 1 - Math.exp(-dt * 9);
   S = Math.abs(want - S) < .0004 ? want : mix(S, want, f);
   px = Math.abs(tx - px) < .002 ? tx : mix(px, tx, f * .6); py = Math.abs(ty - py) < .002 ? ty : mix(py, ty, f * .6);
   const busy = spring(dt);
   for (let i = waiting.length; i--;) if (S > waiting[i].at - 2.2) waiting.splice(i, 1)[0].go();
-  captions(S); draw(S);
+  settle = S === want; captions(S); draw(S);
   if (dirty > 0) dirty--;
   if (live && !document.hidden && (S !== want || px !== tx || py !== ty || busy || dirty)) requestAnimationFrame(frame); else running = false;
 }
@@ -411,7 +426,7 @@ function resize() {
   const w = root.clientWidth, h = canvas.clientHeight || innerHeight; measure();
   if (w === sizeW && h === sizeH) return wake();
   sizeW = W = w; sizeH = H = h; aspect = w / h;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, w < 700 ? 2 : 1.75)); renderer.setSize(w, h, false);
+  renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
   cam.aspect = aspect; path = keys.map(solve); hang(aspect < 1.05); if (aspect < 1.05) { phone.position.set(-5.4, 0, -4.6); phone.scale.setScalar(1.12); } else { phone.position.set(-10, 0, -5); phone.scale.setScalar(1); } posters.forEach((p) => p.build(aspect)); wake();
 }
 const pick = new T.Raycaster(), pt = new T.Vector2(); let over = null;
