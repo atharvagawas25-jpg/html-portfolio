@@ -51,4 +51,4 @@ Project pages in `work/` are plain HTML and hold the detail.
 
 ## Phones
 
-Tall screens get their own framing, not a shrunken desktop. The name stacks as ATH / ARVA / GAWAS and fills the screen, letters stay clear of the address bar and chapter links, and each project fills the width (`wt` and `tt` in `keys`, `js/stage.js`).
+Tall screens get their own framing, not a shrunken desktop. ATHARVA and GAWAS each take one full-width row with the portrait between them, letters stay clear of the address bar and chapter links, and each project fills the width (`wt` and `tt` in `keys`, `js/stage.js`). Phones also load smaller pictures from `assets/work/phone/`, unpacked off the main thread; remake those when a picture in `assets/work/` changes.
