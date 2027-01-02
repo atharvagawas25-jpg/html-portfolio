@@ -99,7 +99,7 @@ function poster({ x, layout, depth }) {
     group.clear(); letters.length = 0;
     const W = EYE * aspect, L = layout(aspect), gap = aspect < 1 ? .018 : .01; let n = 0;
     for (const part of L.words) {
-      const wide = [...part.w].map((c) => c === "W" ? 1.3 : 1), unit = (part.x1 - part.x0 - gap * (part.w.length - 1)) / wide.reduce((a, b) => a + b);
+      const wide = [...part.w].map((c) => c === "W" ? 1.3 : c === "I" ? .42 : 1), unit = (part.x1 - part.x0 - gap * (part.w.length - 1)) / wide.reduce((a, b) => a + b);
       let cx = part.x0;
       [...part.w].forEach((ch, i) => {
         const x0 = cx, w = unit * wide[i]; cx += w + gap;
@@ -140,8 +140,8 @@ const END = 430;
 const back = poster({
   x: END, depth: (top, i) => top ? far[i % 7] : near[(i + 1) % 5],
   layout: (a) => a < 1.05
-    ? { words: tallRows(["THANK", "YOU"], foot() * .75 + .67, 1 - px2(58)), man: { size: 1.3, y0: foot() - .22, x: 0 } }
-    : { words: [{ w: "THANK", top: 1, x0: -.98, x1: .98, y0: .03, y1: 1 - px2(58) }, { w: "YO", x0: -.98, x1: -.5 / a, y0: foot(), y1: -.02 }, { w: "U", x0: .58 / a, x1: .98, y0: foot(), y1: -.02 }], man: { size: 1.62, y0: -1.02, x: 0 } },
+    ? { words: [...tallRows(["WRITE"], .44, 1 - px2(58)), { w: "TO", top: 1, x0: -.955, x1: -.08, y0: foot() * .75 + .67, y1: .42 }, { w: "ME", top: 1, x0: .08, x1: .955, y0: foot() * .75 + .67, y1: .42 }], man: { size: 1.3, y0: foot() - .22, x: 0 } }
+    : { words: [{ w: "WRITE", top: 1, x0: -.98, x1: .98, y0: .03, y1: 1 - px2(58) }, { w: "TO", x0: -.98, x1: -.5 / a, y0: foot(), y1: -.02 }, { w: "ME", x0: .58 / a, x1: .98, y0: foot(), y1: -.02 }], man: { size: 1.62, y0: -1.02, x: 0 } },
 });
 const setBack = backdrop(END);
 
@@ -160,10 +160,9 @@ Promise.all([hand("kalam-atharva", "Kalam Deva"), hand("kalam-latin", "Kalam"), 
     g.globalAlpha = .5; g.fillStyle = "#6d451c"; for (const x of [0, 425, 850, 1275]) g.fillRect(x, 0, 4, h); g.fillRect(0, h / 2, w, 4); g.globalAlpha = 1;
     g.fillStyle = C.ink; g.textBaseline = "alphabetic";
     const t = (s, f, x, y, r = 0, c = C.ink) => { g.save(); g.translate(x, y); g.rotate(r); g.font = f; g.fillStyle = c; g.fillText(s, 0, 0); g.restore(); };
-    t("THE BACK OF", '900 120px "Big Shoulders"', 120, 210); t("ATHARVA", '900 400px "Big Shoulders"', 112, 540); t("GAWAS", '900 400px "Big Shoulders"', 112, 880);
-    t("अथर्व", '700 170px "Kalam Deva"', 760, 205, -.03, "#a01a0a");
-    t("HTML, CSS, JS, Node", "700 72px Kalam", 130, 1035, -.02, "#a01a0a"); t("Express: still learning it", "700 72px Kalam", 130, 1150, .012, "#a01a0a"); t("Python, a bit", "700 72px Kalam", 160, 1265, -.03, "#a01a0a");
-    t("MIND YOUR HEAD", '900 100px "Big Shoulders"', 940, 1265);
+    t("WHAT I BUILD WITH", '900 130px "Big Shoulders"', 120, 250); t("HTML CSS", '900 360px "Big Shoulders"', 112, 590); t("JS  NODE", '900 360px "Big Shoulders"', 112, 930);
+    t("अथर्व", '700 170px "Kalam Deva"', 1250, 250, -.03, "#a01a0a");
+    t("Express: still learning it", "700 88px Kalam", 130, 1110, -.015, "#a01a0a"); t("Python, a bit", "700 88px Kalam", 160, 1250, .01, "#a01a0a");
   });
   wallFace.material.needsUpdate = true; wake();
 }).catch(() => {});
@@ -291,7 +290,7 @@ const hung = [["first", "MY FIRST WEBSITE"], ["calc", "CALCULATOR"], ["simon", "
   for (const q of [-1, 1]) box(.04, 40, .04, wire, q * 2.8, 22.2, 0, g);
   return g;
 });
-const hang = (tall) => hung.forEach((g, i) => tall ? g.position.set(i === 4 ? 0 : (i % 2 ? 3.6 : -3.6), 4 + Math.floor(i / 2) * 6.2, i * .3) : g.position.set((i - 2) * 7.4, 4.6 + i * 1.5, Math.abs(i - 2) * .9));
+const hang = (tall) => hung.forEach((g, i) => tall ? g.position.set(i === 4 ? 0 : (i % 2 ? 3.6 : -3.6), 4 + Math.floor(i / 2) * 6.2, i * .3) : g.position.set((i - 2) * 7.4, i % 2 ? 9.4 : 7.2, Math.abs(i - 2) * .9));
 
 /* ---------- the walk ---------- */
 // s: stop, t: look at, az/el: direction the camera sits in, w/h: what must fit, side: leave room for a caption
